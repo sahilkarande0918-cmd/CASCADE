@@ -41,6 +41,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 const TOOLS: { t: Tool; label: string; group: 'look' | 'fail' | 'fix' }[] = [
   { t: 'inspect', label: 'Inspect', group: 'look' },
   { t: 'route', label: 'Plan a trip', group: 'look' },
+  { t: 'report', label: 'Report a road', group: 'look' },
   { t: 'close', label: 'Close a road', group: 'fail' },
   { t: 'bridge', label: 'Fail a bridge', group: 'fail' },
   { t: 'quake', label: 'Place an earthquake', group: 'fail' },

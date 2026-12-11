@@ -38,6 +38,8 @@ export type MobScenario = {
   recovery: Recovery[];
   /** Hourly rainfall, mm, from hour 0. Empty for none. */
   rain?: number[];
+  /** Segments a field report says are open: trusted over the model's flood, debris or closure (not a failed bridge). */
+  cleared?: number[];
 };
 export const NO_FAILURE: MobScenario = { stage: 0, closures: [], bridges: [], transitOff: [], quake: null, recovery: [], rain: [] };
 
@@ -214,6 +216,7 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
   const pass = a['road.passable'], wade = a['mob.wadeDepth'];
   const dmg = quakeDamage(city, net, s.quake, a);
   const closed = new Set(s.closures);
+  const cleared = new Set(s.cleared ?? []);
   const failedBridges = new Set([...s.bridges, ...dmg.bridges]);
   const reopened = new Set<number>(), tempBridge = new Set<string>(), pumped = new Uint8Array(nE);
   for (const r of active) {
@@ -247,11 +250,12 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
     const base = (net.len[i] / a[SPEED_KEY(net.cls[i])]) * 60;
     let why = OK;
     if (onBridge && failedBridges.has(br!) && !tempBridge.has(br!)) why = BRIDGE;
+    else if (cleared.has(i)) why = OK;
     else if (closed.has(i) && !reopened.has(i)) why = CLOSED;
     else if (dmg.debris[i] && !reopened.has(i)) why = DEBRIS;
     else if (d >= pass) why = FLOOD;
     reason[i] = why;
-    drive[i] = why ? Infinity : base / Math.max(0.05, depthFactor(d, pass));
+    drive[i] = why ? Infinity : cleared.has(i) ? base : base / Math.max(0.05, depthFactor(d, pass));
     // Pedestrians step round debris and barriers, not round water or a missing bridge.
     walk[i] = why === BRIDGE || d >= wade ? Infinity : (net.len[i] / a['speed.walk']) * 60;
   }
@@ -261,6 +265,9 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
     let drained = false;
     for (let k = net.start[v]; k < net.start[v + 1]; k++) if (pumped[net.adj[k]]) drained = true;
     if (drained && vDepth(v, pumpM) < pass) { vOpen[v] = 1; continue; }
+    let reported = false;
+    for (let k = net.start[v]; k < net.start[v + 1]; k++) if (cleared.has(net.adj[k])) reported = true;
+    if (reported) { vOpen[v] = 1; continue; }
     for (let k = net.start[v]; k < net.start[v + 1]; k++) {
       const e = net.adj[k];
       if (!reason[e]) { reason[e] = FLOOD; drive[e] = Infinity; }
@@ -287,7 +294,7 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
   const shuttles = active.filter((r) => r.kind === 'shuttle').map((r) => [(r as { from: number }).from, (r as { to: number }).to] as [number, number])
     .filter(([x, y]) => x >= 0 && y >= 0 && x < stops.length && y < stops.length);
 
-  const sig = `${stage.toFixed(3)}|${pond ? pond.reduce((x, y) => x + y, 0).toFixed(4) : 0}|${active.map((r) => JSON.stringify(r)).join(',')}|${JSON.stringify(s.closures)}|${JSON.stringify(s.bridges)}|${JSON.stringify(s.transitOff)}|${JSON.stringify(s.quake)}`;
+  const sig = `${stage.toFixed(3)}|${pond ? pond.reduce((x, y) => x + y, 0).toFixed(4) : 0}|${active.map((r) => JSON.stringify(r)).join(',')}|${JSON.stringify(s.closures)}|${JSON.stringify(s.bridges)}|${JSON.stringify(s.transitOff)}|${JSON.stringify(s.quake)}|${JSON.stringify(s.cleared ?? [])}`;
   return { sig, drive, walk, reason, depth, vOpen, destOpen, stopOpen, route, shuttles, pumped };
 }
 

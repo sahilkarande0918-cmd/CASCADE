@@ -231,3 +231,11 @@ describe('rain waterlogging', async () => {
     expect(st.reason[3]).toBe(1);
   });
 });
+
+test('a field report that a road is clear beats the model, but not a missing bridge', () => {
+  const c = town();
+  const st = stateAt(c, S({ stage: 1, closures: [0], bridges: ['bw1'], cleared: [0, 1, 3] }), A, 72, false);
+  expect(st.reason[0]).toBe(0); // closed by hand, reported clear
+  expect(st.reason[3]).toBe(0); // flooded in the model, reported clear
+  expect(st.reason[1]).toBe(3); // the bridge is still gone
+});

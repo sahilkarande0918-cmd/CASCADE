@@ -16,6 +16,7 @@ import { radiusFor } from './MobilityMap';
 import { P } from '@/lib/palette';
 import { DistrictPanel, FailurePanel, MetricsPanel, RecoveryPanel, ReplayPanel, RoutePanel, ToolBar, TransitPanel, type Ctx } from './Panels';
 import { pondingAt } from '@/lib/mobility/rain';
+import { reportedState, reportOverlays, ReportsPanel, useReports } from './Reports';
 import { CoveragePanel, CriticalPanel, CrowdingPanel, CutOffPanel, DetourPanel, HospitalPanel, OptimizerPanel } from './Response';
 import type { CrowdReport } from '@/lib/mobility/crowding';
 import type { Critical, Detour, PlanOption } from '@/lib/mobility/analysis';
@@ -57,6 +58,9 @@ export default function Mobility() {
   const [tripOpt, setTripOpt] = useState<{ night: boolean; stepFree: boolean }>({ night: false, stepFree: false });
   const [roadColour, setRoadColour] = useState<MobView['roadColour']>('time');
   const [crowd, setCrowd] = useState<{ r: CrowdReport; key: string } | null>(null);
+  const hub = useReports(st.city);
+  const [useField, setUseField] = useState(false);
+  const [reportEdge, setReportEdge] = useState<number | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
 
   useEffect(() => {
@@ -88,33 +92,43 @@ export default function Mobility() {
   }, [st.city]);
   const city = loaded?.key === st.city ? loaded : null;
   const a = useMemo(() => mobAssumptions(st), [st]);
-  const runKey = city ? JSON.stringify([city.key, st.s, st.a]) : '';
+  // Field reports, when switched on, are folded into the scenario the engine sees.
+  const reported = useMemo(() => reportedState(hub.reports), [hub.reports]);
+  const scen = useMemo(() => (useField
+    ? { ...st.s, closures: [...new Set([...st.s.closures, ...reported.closed])], cleared: reported.cleared }
+    : st.s), [useField, st.s, reported]);
+  const runKey = city ? JSON.stringify([city.key, scen, st.a]) : '';
+
+  useEffect(() => {
+    // Offline support for field teams; only in production builds, where assets are stable.
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!city || !lanes.current) return;
     const id = setTimeout(() => {
       setProgress(0);
-      lanes.current!.tl.send({ type: 'timeline', city: city.key, s: st.s, a }, (msg) => {
+      lanes.current!.tl.send({ type: 'timeline', city: city.key, s: scen, a }, (msg) => {
         if (msg.type === 'progress') setProgress(msg.f);
         else if (msg.type === 'timeline') { setTl({ t: msg.t, key: runKey }); setError(null); setProgress(1); }
         else if (msg.type === 'error') setError(msg.message);
       });
     }, 150);
     return () => clearTimeout(id);
-  }, [city, st.s, a, runKey]);
+  }, [city, scen, a, runKey]);
 
   // The route finder follows the origin, destination kind, hour and scenario.
   const routeKey = origin && city ? JSON.stringify([runKey, origin.v, destKind, hour, tripOpt]) : '';
   useEffect(() => {
     if (!origin || !city || !lanes.current) return;
     const id = setTimeout(() => {
-      lanes.current!.route.send({ type: 'route', city: city.key, s: st.s, a, h: hour, origin: origin.v, kind: destKind, opt: tripOpt }, (msg) => {
+      lanes.current!.route.send({ type: 'route', city: city.key, s: scen, a, h: hour, origin: origin.v, kind: destKind, opt: tripOpt }, (msg) => {
         if (msg.type === 'route') setRoute({ r: { before: msg.before, during: msg.during, after: msg.after }, key: routeKey });
         else if (msg.type === 'error') setError(msg.message);
       });
     }, 200);
     return () => clearTimeout(id);
-  }, [origin, city, st.s, a, hour, destKind, tripOpt, routeKey]);
+  }, [origin, city, scen, a, hour, destKind, tripOpt, routeKey]);
 
   const [mapWorld, setMapWorld] = useState<'disrupted' | 'recovered'>('recovered');
   const hasPlan = st.s.recovery.length > 0;
@@ -123,27 +137,27 @@ export default function Mobility() {
   useEffect(() => {
     if (!city || !lanes.current) return;
     const id = setTimeout(() => {
-      lanes.current!.det.send({ type: 'detours', city: city.key, s: st.s, a, h: hour, rec: withPlan }, (msg) => {
+      lanes.current!.det.send({ type: 'detours', city: city.key, s: scen, a, h: hour, rec: withPlan }, (msg) => {
         if (msg.type === 'detours') setDet({ list: msg.list, key: detKey });
       });
     }, 300);
     return () => clearTimeout(id);
-  }, [city, st.s, a, hour, withPlan, detKey]);
+  }, [city, scen, a, hour, withPlan, detKey]);
 
   useEffect(() => {
     if (!city || !lanes.current) return;
     const id = setTimeout(() => {
-      lanes.current!.crowd.send({ type: 'crowding', city: city.key, s: st.s, a, h: hour, rec: withPlan }, (msg) => {
+      lanes.current!.crowd.send({ type: 'crowding', city: city.key, s: scen, a, h: hour, rec: withPlan }, (msg) => {
         if (msg.type === 'crowding') setCrowd({ r: msg.report, key: detKey });
       });
     }, 400);
     return () => clearTimeout(id);
-  }, [city, st.s, a, hour, withPlan, detKey]);
+  }, [city, scen, a, hour, withPlan, detKey]);
 
   const runCriticality = () => {
     if (!city || !lanes.current) return;
     setCrit({ list: null, busy: 0, key: runKey });
-    lanes.current.crit.send({ type: 'criticality', city: city.key, s: st.s, a }, (msg) => {
+    lanes.current.crit.send({ type: 'criticality', city: city.key, s: scen, a }, (msg) => {
       if (msg.type === 'progress') setCrit((c) => ({ ...c, busy: msg.f }));
       else if (msg.type === 'criticality') setCrit({ list: msg.list, busy: null, key: runKey });
       else if (msg.type === 'error') { setCrit({ list: null, busy: null, key: '' }); setError(msg.message); }
@@ -152,7 +166,7 @@ export default function Mobility() {
   const runOptimizer = (k: number) => {
     if (!city || !lanes.current) return;
     setOpt({ r: null, busy: 0, key: runKey });
-    lanes.current.opt.send({ type: 'optimize', city: city.key, s: st.s, a, k }, (msg) => {
+    lanes.current.opt.send({ type: 'optimize', city: city.key, s: scen, a, k }, (msg) => {
       if (msg.type === 'progress') setOpt((o) => ({ ...o, busy: msg.f }));
       else if (msg.type === 'optimize') setOpt({ r: { options: msg.options, evaluated: msg.evaluated, candidates: msg.candidates }, busy: null, key: runKey });
       else if (msg.type === 'error') { setOpt({ r: null, busy: null, key: '' }); setError(msg.message); }
@@ -182,6 +196,7 @@ export default function Mobility() {
   });
 
   const onRoad = (edge: number) => {
+    if (tool === 'report') { setReportEdge(edge); return; }
     if (tool === 'close') setScenario((s) => ({ ...s, closures: s.closures.includes(edge) ? s.closures.filter((x) => x !== edge) : [...s.closures, edge].slice(0, 500) }));
     else if (tool === 'reopen') toggleRecovery({ kind: 'reopen', edge });
     else if (tool === 'pump') toggleRecovery({ kind: 'pump', edge });
@@ -214,7 +229,7 @@ export default function Mobility() {
     legs: trip ? [...(trip.pt?.legs ?? []), ...(showTrip === 'before' ? [] : [])] : [],
     origin: origin ? [origin.lng, origin.lat] : null,
     selectedDistrict: district,
-    overlays: [...highlight, ...(trip?.drive ? [{ kind: 'line' as const, coords: trip.drive.legs[0].coords, color: P.coral, width: 3 }] : [])],
+    overlays: [...highlight, ...(city ? reportOverlays(city, hub.reports) : []), ...(trip?.drive ? [{ kind: 'line' as const, coords: trip.drive.legs[0].coords, color: P.coral, width: 3 }] : [])],
     roadColour, load: crowd && crowd.key === detKey ? crowd.r.now.road : null,
   };
 
@@ -229,6 +244,7 @@ export default function Mobility() {
           <FailurePanel {...ctx} cities={cities} setCityKey={setCityKey} tool={tool} setTool={setTool} />
           <TransitPanel {...ctx} toggleRecovery={toggleRecovery} />
           <RecoveryPanel {...ctx} tool={tool} setTool={setTool} shuttleFrom={shuttleFrom} />
+          <ReportsPanel city={city} hub={hub} edge={reportEdge} setEdge={setReportEdge} use={useField} setUse={setUseField} frame={frameD} pickRoad={() => setTool('report')} />
           <ReplayPanel {...ctx} />
         </aside>
 
@@ -248,6 +264,7 @@ export default function Mobility() {
               </div>
               <div className="flex flex-col items-end gap-2">
                 {progress < 1 && <p className="rounded-full bg-cream/85 px-4 py-2 text-[14px] text-muted backdrop-blur">Simulating {Math.round(progress * 100)}%</p>}
+                {!hub.online && <p className="rounded-full bg-amber px-4 py-2 text-[14px] text-ink">Offline: using saved city data</p>}
                 {error && <p className="rounded-full bg-signal px-4 py-2 text-[14px] text-ink">Engine error: {error}</p>}
               </div>
             </div>

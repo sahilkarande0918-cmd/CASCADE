@@ -13,7 +13,7 @@ import { mix, P, rgbArray } from '@/lib/palette';
 
 maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
 
-export type Tool = 'inspect' | 'close' | 'bridge' | 'quake' | 'route' | 'reopen' | 'pump' | 'tempbridge' | 'shuttle';
+export type Tool = 'inspect' | 'report' | 'close' | 'bridge' | 'quake' | 'route' | 'reopen' | 'pump' | 'tempbridge' | 'shuttle';
 export type Overlay = { kind: 'line'; coords: number[]; color: string; width?: number } | { kind: 'point'; lng: number; lat: number; label: string; color: string };
 
 export type MobView = {
@@ -209,7 +209,7 @@ export default function MobilityMap({ city, view, tool, onRoad, onBridge, onStop
       on('bridges', (ev) => { const tl = cb.current.tool; if (tl === 'bridge' || tl === 'tempbridge' || tl === 'inspect') { handled = true; cb.current.onBridge(String(ev.features?.[0]?.properties?.id)); } });
       on('stops', (ev) => { if (cb.current.tool === 'shuttle' && !handled) { handled = true; cb.current.onStop(idOf(ev)); } });
       on('districts', (ev) => { if ((cb.current.tool === 'inspect') && !handled) { handled = true; cb.current.onDistrict(idOf(ev)); } });
-      on('roads-hit', (ev) => { const tl = cb.current.tool; if ((tl === 'close' || tl === 'reopen' || tl === 'pump') && !handled) { handled = true; cb.current.onRoad(idOf(ev)); } });
+      on('roads-hit', (ev) => { const tl = cb.current.tool; if ((tl === 'close' || tl === 'reopen' || tl === 'pump' || tl === 'report') && !handled) { handled = true; cb.current.onRoad(idOf(ev)); } });
       m.on('click', (ev) => {
         if (!handled && (cb.current.tool === 'quake' || cb.current.tool === 'route')) cb.current.onPoint(ev.lngLat.lng, ev.lngLat.lat);
         handled = false;

@@ -36,8 +36,8 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done.
 
 - [x] **R1. Rain waterlogging.** Hourly rainfall, an assumed drain capacity, and low spots on the terrain model.
 - [x] **R2. Replay of real past floods.** Chennai 2015 and Pune 2019, checked against satellite flood maps.
-- [ ] **R3. Field reports.** Police or citizens mark a road flooded or clear, stored in Vercel storage or Neon. Simulated or mock reports only: the brief bans real personal data.
-- [ ] **R4. Offline / PWA for field teams.**
+- [x] **R3. Field reports.** Police or citizens mark a road flooded or clear, stored in Vercel storage or Neon. Simulated or mock reports only: the brief bans real personal data.
+- [x] **R4. Offline / PWA for field teams.**
 - [x] **R5. Tomorrow's road map from the 72-hour forecast.** Optional: the brief says real-time feeds are not required.
 
 ## Dropped
