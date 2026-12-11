@@ -7,14 +7,19 @@ import { CITIES, isCityKey } from '@/lib/cities';
 // reports what the services said.
 
 export async function GET(req: NextRequest) {
-  const key = req.nextUrl.searchParams.get('city');
-  if (!isCityKey(key)) return Response.json({ error: 'unknown city' }, { status: 400 });
-  const [lng, lat] = CITIES[key].center;
+  // A built-in city by key, or any point (imported cities) by coordinates.
+  const sp = req.nextUrl.searchParams;
+  const key = sp.get('city');
+  const at = [Number(sp.get('lng')), Number(sp.get('lat'))];
+  const point = isCityKey(key) ? CITIES[key].center
+    : Number.isFinite(at[0]) && Number.isFinite(at[1]) && Math.abs(at[0]) <= 180 && Math.abs(at[1]) <= 90 ? at : null;
+  if (!point) return Response.json({ error: 'unknown city or bad coordinates' }, { status: 400 });
+  const [lng, lat] = point.map((x) => Math.round(x * 1e4) / 1e4);
   const q = `latitude=${lat}&longitude=${lng}`;
   try {
     const [flood, rain] = await Promise.all([
       getJson(`https://flood-api.open-meteo.com/v1/flood?${q}&daily=river_discharge&past_days=30&forecast_days=7`),
-      getJson(`https://api.open-meteo.com/v1/forecast?${q}&hourly=precipitation&forecast_days=3&timezone=auto`),
+      getJson(`https://api.open-meteo.com/v1/forecast?${q}&hourly=precipitation&forecast_hours=72&timezone=auto`),
     ]);
     const days: string[] = flood.daily?.time ?? [];
     const q3: (number | null)[] = flood.daily?.river_discharge ?? [];
@@ -23,11 +28,13 @@ export async function GET(req: NextRequest) {
     const next = q3.filter((v, i) => days[i] >= today && days[i] <= addDays(today, 3) && v != null) as number[];
     const pastMean = past.length ? past.reduce((s, v) => s + v, 0) / past.length : null;
     const peak = next.length ? Math.max(...next) : null;
-    const rain72 = ((rain.hourly?.precipitation ?? []) as (number | null)[]).reduce<number>((s, v) => s + (v ?? 0), 0);
+    const hourly = ((rain.hourly?.precipitation ?? []) as (number | null)[]).slice(0, 72).map((v) => round(v ?? 0));
+    const rain72 = hourly.reduce<number>((s, v) => s + v, 0);
     return Response.json(
       {
-        city: key,
+        city: key ?? `${lat},${lng}`,
         rain72mm: round(rain72),
+        rainHourly: hourly,
         dischargePeak: peak === null ? null : round(peak),
         dischargeMean30: pastMean === null ? null : round(pastMean),
         ratio: peak !== null && pastMean ? round(peak / pastMean) : null,

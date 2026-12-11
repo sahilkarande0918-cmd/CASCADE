@@ -16,6 +16,7 @@
 import type { Assumptions } from '../assumptions';
 import { km } from '../engine/infer';
 import { ROAD_CLASSES, type CityData, type TransitMode } from '../engine/types';
+import { cellOf, pondingAt } from './rain';
 
 export const DEST_KINDS = ['hospital', 'school', 'market', 'fire_station'] as const;
 export type DestKind = (typeof DEST_KINDS)[number];
@@ -35,8 +36,10 @@ export type MobScenario = {
   transitOff: string[];
   quake: Quake | null;
   recovery: Recovery[];
+  /** Hourly rainfall, mm, from hour 0. Empty for none. */
+  rain?: number[];
 };
-export const NO_FAILURE: MobScenario = { stage: 0, closures: [], bridges: [], transitOff: [], quake: null, recovery: [] };
+export const NO_FAILURE: MobScenario = { stage: 0, closures: [], bridges: [], transitOff: [], quake: null, recovery: [], rain: [] };
 
 /** Why a road segment is out. 0 = open. */
 export const OK = 0, FLOOD = 1, CLOSED = 2, BRIDGE = 3, DEBRIS = 4;
@@ -57,8 +60,9 @@ export type Net = {
   start: Int32Array; adj: Int32Array;
   dests: Dest[];
   districts: { node: number; road: number; gap: number; pop: number; name: string }[];
-  /** Junction count reachable from each other in the undamaged network: used to normalise. */
   bridgeHand: Map<string, number>;
+  /** Grid cells under each segment, junction, place and stop, for rain ponding. */
+  eCells: Int32Array[]; vCell: Int32Array; dCell: Int32Array; sCell: Int32Array;
 };
 
 const netCache = new WeakMap<CityData, Net>();
@@ -95,7 +99,14 @@ export function network(city: CityData, a: Assumptions): Net {
   for (const p of city.places ?? []) if (p.road >= 0) dests.push({ kind: p.kind, id: p.id, name: p.name, road: p.road, gap: gap(p, p.road), hand: handAt(city, p) });
   const districts = city.nodes.flatMap((n, i) => (n.kind === 'district' && n.road >= 0
     ? [{ node: i, road: n.road, gap: gap(n, n.road), pop: n.pop ?? a['pop.district'], name: n.name }] : []));
-  const net: Net = { nV, eA, eB, len, cls, lit, bridge, interior, vHand: Float64Array.from(city.road.v, (v) => v[2]), deck, start, adj, dests, districts, bridgeHand };
+  const eCells = city.road.e.map(([, , , , flat]) => { const cs = new Set<number>(); for (let k = 0; k < flat.length; k += 2) cs.add(cellOf(city, flat[k], flat[k + 1])); return Int32Array.from(cs); });
+  const vCell = Int32Array.from(city.road.v, ([x, y]) => cellOf(city, x, y));
+  const dCell = Int32Array.from(dests, (d) => cellOf(city, city.road.v[d.road][0], city.road.v[d.road][1]));
+  const sCell = Int32Array.from(city.transit?.stops ?? [], (st) => cellOf(city, st.lng, st.lat));
+  const net: Net = {
+    nV, eA, eB, len, cls, lit, bridge, interior, vHand: Float64Array.from(city.road.v, (v) => v[2]), deck, start, adj, dests, districts, bridgeHand,
+    eCells, vCell, dCell, sCell,
+  };
   netCache.set(city, net);
   return net;
 }
@@ -214,7 +225,8 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
     }
   }
   const pumpM = a['rec.pumpMetres'];
-  const vDepth = (v: number, lower: number) => stage - net.vHand[v] - lower;
+  const pond = s.rain?.length ? pondingAt(city, s.rain, a, h) : null;
+  const vDepth = (v: number, lower: number) => Math.max(stage - net.vHand[v], pond ? pond[net.vCell[v]] : 0) - lower;
 
   const drive = new Float64Array(nE), walk = new Float64Array(nE), reason = new Uint8Array(nE), depth = new Float32Array(nE);
   const vOpen = new Uint8Array(net.nV);
@@ -226,7 +238,10 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
     const flyover = br === 'flyover';
     let d = 0;
     if (onBridge) d = stage - net.deck[i];
-    else if (!flyover) d = Math.max(Number.isNaN(net.interior[i]) ? -Infinity : stage - net.interior[i], vDepth(net.eA[i], 0), vDepth(net.eB[i], 0));
+    else if (!flyover) {
+      d = Math.max(Number.isNaN(net.interior[i]) ? -Infinity : stage - net.interior[i], vDepth(net.eA[i], 0), vDepth(net.eB[i], 0));
+      if (pond) for (const c of net.eCells[i]) d = Math.max(d, pond[c]);
+    }
     d = Math.max(0, d - lower);
     depth[i] = d;
     const base = (net.len[i] / a[SPEED_KEY(net.cls[i])]) * 60;
@@ -256,12 +271,12 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
   const destOpen = new Uint8Array(net.dests.length);
   net.dests.forEach((d, i) => {
     const limit = d.kind === 'hospital' ? a['depth.hospital'] : a['mob.placeDepth'];
-    destOpen[i] = stage - d.hand < limit ? 1 : 0;
+    destOpen[i] = Math.max(stage - d.hand, pond ? pond[net.dCell[i]] : 0) < limit ? 1 : 0;
   });
 
   const stops = city.transit?.stops ?? [], routes = city.transit?.routes ?? [];
   const stopOpen = new Uint8Array(stops.length);
-  stops.forEach((st, i) => { stopOpen[i] = st.road >= 0 && stage - st.hand < a['mob.stationDepth'] ? 1 : 0; });
+  stops.forEach((st, i) => { stopOpen[i] = st.road >= 0 && Math.max(stage - st.hand, pond ? pond[net.sCell[i]] : 0) < a['mob.stationDepth'] ? 1 : 0; });
   const off = new Set(s.transitOff);
   const replaced = new Set(active.filter((r) => r.kind === 'bus').map((r) => (r as { route: string }).route));
   const route = new Uint8Array(routes.length);
@@ -272,7 +287,7 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
   const shuttles = active.filter((r) => r.kind === 'shuttle').map((r) => [(r as { from: number }).from, (r as { to: number }).to] as [number, number])
     .filter(([x, y]) => x >= 0 && y >= 0 && x < stops.length && y < stops.length);
 
-  const sig = `${stage.toFixed(3)}|${active.map((r) => JSON.stringify(r)).join(',')}|${JSON.stringify(s.closures)}|${JSON.stringify(s.bridges)}|${JSON.stringify(s.transitOff)}|${JSON.stringify(s.quake)}`;
+  const sig = `${stage.toFixed(3)}|${pond ? pond.reduce((x, y) => x + y, 0).toFixed(4) : 0}|${active.map((r) => JSON.stringify(r)).join(',')}|${JSON.stringify(s.closures)}|${JSON.stringify(s.bridges)}|${JSON.stringify(s.transitOff)}|${JSON.stringify(s.quake)}`;
   return { sig, drive, walk, reason, depth, vOpen, destOpen, stopOpen, route, shuttles, pumped };
 }
 

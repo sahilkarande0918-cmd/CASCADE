@@ -346,7 +346,7 @@ export async function assemble(
     const p = { lng: bbox[0] + ((i + 0.5) * (bbox[2] - bbox[0])) / nx, lat: bbox[3] - ((j + 0.5) * (bbox[3] - bbox[1])) / ny };
     const v = hand(p);
     h.push(Number.isFinite(v) ? Math.round(v * 10) : -32768);
-    ev.push(Math.round(elev(p.lng, p.lat)));
+    ev.push(r1(elev(p.lng, p.lat)));
   }
 
   const out: CityData = {

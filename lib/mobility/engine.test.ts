@@ -200,3 +200,34 @@ describe('safety, accessibility and crowding', async () => {
     expect(r.now.road[3]).toBeGreaterThan(r.before.road[3]);
   });
 });
+
+describe('rain waterlogging', async () => {
+  const { hollows, pondingAt, storm, excessSeries } = await import('./rain');
+  // A 5x5 grid, 10 m high, with a 2 m deep hollow in the middle cell.
+  const bowl = () => {
+    const c = town();
+    c.grid = { bbox: [-0.05, -0.05, 0.05, 0.05], nx: 5, ny: 5, h: Array(25).fill(100), e: Array.from({ length: 25 }, (_, i) => (i === 12 ? 8 : 10)) };
+    return c;
+  };
+  test('Priority-Flood finds the hollow and nothing else', () => {
+    const d = hollows(bowl());
+    expect(d[12]).toBeCloseTo(2, 5);
+    expect([...d].filter((x) => x > 0)).toHaveLength(1);
+  });
+  test('ponding builds while it rains beyond the drains, and drains away after', () => {
+    const c = bowl();
+    const rain = storm(A['rain.drainMmh'] + 40, 3);
+    expect(excessSeries(storm(A['rain.drainMmh'], 5), A)[5]).toBe(0);
+    const at = (h: number) => pondingAt(c, rain, A, h)[12];
+    expect(at(1)).toBeGreaterThan(0);
+    expect(at(3)).toBeGreaterThan(at(1));
+    expect(at(72)).toBe(0);
+  });
+  test('a road through a waterlogged hollow closes', () => {
+    const c = bowl();
+    // Put junction 4 (the bypass corner) in the hollow's cell: the grid centre.
+    c.road.v[4] = [0, 0, 10];
+    const st = stateAt(c, S({ rain: storm(150, 6) }), A, 6, false);
+    expect(st.reason[3]).toBe(1);
+  });
+});

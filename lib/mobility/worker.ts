@@ -3,7 +3,7 @@
 
 import type { Assumptions } from '../assumptions';
 import type { CityData } from '../engine/types';
-import { timeline, type DestKind, type MobScenario } from './engine';
+import { NO_FAILURE, timeline, type DestKind, type MobScenario } from './engine';
 import { routeFrom } from './route';
 import { criticality, detours, optimizeRecovery } from './analysis';
 import { crowding } from './crowding';
@@ -43,7 +43,7 @@ self.onmessage = async (ev: MessageEvent<MobRequest>) => {
     } else if (req.type === 'crowding') {
       post({ type: 'crowding', report: crowding(city, req.s, req.a, req.h, req.rec) });
     } else if (req.type === 'route') {
-      const none = { stage: 0, closures: [], bridges: [], transitOff: [], quake: null, recovery: [] };
+      const none = NO_FAILURE;
       post({
         type: 'route',
         before: routeFrom(city, none, req.a, 0, false, req.origin, req.kind, req.opt),

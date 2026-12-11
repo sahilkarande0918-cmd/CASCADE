@@ -14,7 +14,8 @@ import { decodeMob, encodeMob, initialMob, mobAssumptions, type MobState } from 
 import type { MobView, Tool } from './MobilityMap';
 import { radiusFor } from './MobilityMap';
 import { P } from '@/lib/palette';
-import { DistrictPanel, FailurePanel, MetricsPanel, RecoveryPanel, RoutePanel, ToolBar, TransitPanel, type Ctx } from './Panels';
+import { DistrictPanel, FailurePanel, MetricsPanel, RecoveryPanel, ReplayPanel, RoutePanel, ToolBar, TransitPanel, type Ctx } from './Panels';
+import { pondingAt } from '@/lib/mobility/rain';
 import { CoveragePanel, CriticalPanel, CrowdingPanel, CutOffPanel, DetourPanel, HospitalPanel, OptimizerPanel } from './Response';
 import type { CrowdReport } from '@/lib/mobility/crowding';
 import type { Critical, Detour, PlanOption } from '@/lib/mobility/analysis';
@@ -204,9 +205,10 @@ export default function Mobility() {
   };
 
   const stage = stageAt(st.s, a, hour);
+  const pond = useMemo(() => (city && st.s.rain?.length ? pondingAt(city, st.s.rain, a, hour) : null), [city, st.s.rain, a, hour]);
   const trip = route && route.key === routeKey ? route.r[showTrip] : null;
   const view: MobView = {
-    frame: shown, stage, quake: st.s.quake,
+    frame: shown, stage, pond, quake: st.s.quake,
     quakeRings: st.s.quake ? [radiusFor(st.s.quake.mag, a['quake.bridgePga']), radiusFor(st.s.quake.mag, a['quake.roadPga'])] : [],
     closures: st.s.closures, bridgesFailed: st.s.bridges, recovery: st.s.recovery,
     legs: trip ? [...(trip.pt?.legs ?? []), ...(showTrip === 'before' ? [] : [])] : [],
@@ -227,6 +229,7 @@ export default function Mobility() {
           <FailurePanel {...ctx} cities={cities} setCityKey={setCityKey} tool={tool} setTool={setTool} />
           <TransitPanel {...ctx} toggleRecovery={toggleRecovery} />
           <RecoveryPanel {...ctx} tool={tool} setTool={setTool} shuttleFrom={shuttleFrom} />
+          <ReplayPanel {...ctx} />
         </aside>
 
         <main className="order-1 flex min-h-[64vh] flex-col overflow-hidden rounded-3xl bg-cream/60 shadow-[0_20px_60px_-30px_color-mix(in_oklab,var(--ink)_40%,transparent)] lg:order-2 lg:min-h-0">

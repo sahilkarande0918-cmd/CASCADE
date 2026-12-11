@@ -98,6 +98,10 @@ const DEFS = {
   'mob.isolationPenalty': { value: 120, label: 'Minutes counted for someone with no route at all', unit: 'min', group: 'Mobility: access', note: 'Lets ranking and the optimizer weigh isolation against slow access.' },
   'mob.accessKmh': { value: 4.5, label: 'Last stretch from the road to the door', unit: 'km/h', group: 'Mobility: access', note: 'Walking speed for the straight-line gap between a place and its nearest junction.' },
 
+  // Mobility: rain waterlogging (blue spots).
+  'rain.drainMmh': { value: 25, label: 'Rain the drains can carry away', unit: 'mm/h', group: 'Mobility: rain', note: 'Rain above this rate starts to pond. Older city cores often manage less.' },
+  'rain.concentration': { value: 5, label: 'A hollow collects rain from an area this many times its own', unit: 'x', group: 'Mobility: rain', note: 'Rough catchment ratio for a hollow on a city-scale grid.' },
+
   // Mobility: safety and accessibility.
   'safe.unlit': { value: 2, label: 'Night walking: an unlit street counts as', unit: 'x', group: 'Mobility: safety', note: 'Multiplies walking time, so night routes prefer lit streets (OSM lit=yes).' },
   'safe.unknownLit': { value: 1.3, label: 'Night walking: lighting unknown counts as', unit: 'x', group: 'Mobility: safety', note: 'Most streets have no lit tag in OSM.' },

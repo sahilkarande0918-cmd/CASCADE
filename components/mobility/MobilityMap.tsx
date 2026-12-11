@@ -9,7 +9,7 @@ import type { CityData } from '@/lib/engine/types';
 import { BRIDGE, CLOSED, DEBRIS, FLOOD, pga, type Frame, type Quake, type Recovery } from '@/lib/mobility/engine';
 import type { Leg } from '@/lib/mobility/route';
 import { mapStyle } from '@/lib/mapStyle';
-import { mix, P } from '@/lib/palette';
+import { mix, P, rgbArray } from '@/lib/palette';
 
 maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
 
@@ -19,6 +19,8 @@ export type Overlay = { kind: 'line'; coords: number[]; color: string; width?: n
 export type MobView = {
   frame: Frame | null;
   stage: number;
+  /** Rain ponding depth per grid cell, metres. */
+  pond: Float32Array | null;
   quake: Quake | null;
   quakeRings: number[];
   closures: number[];
@@ -234,6 +236,18 @@ export default function MobilityMap({ city, view, tool, onRoad, onBridge, onStop
 function paint(m: maplibregl.Map, cur: { city: CityData; view: MobView }, cv: HTMLCanvasElement, prevFrame: { current: Frame | null }, prevColour: { current: string }) {
   const { city: c, view: v } = cur;
   drawFlood(cv, c, v.stage);
+  if (v.pond) {
+    // Blue spots on top of the river flood.
+    const ctx = cv.getContext('2d')!;
+    const img = ctx.getImageData(0, 0, cv.width, cv.height);
+    const [r, g, b] = rgbArray(mix(P.dusk, P.lagoon, 0.35));
+    v.pond.forEach((d, i) => {
+      if (d < 0.05) return;
+      img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b;
+      img.data[i * 4 + 3] = Math.max(img.data[i * 4 + 3], Math.round(120 + 100 * Math.min(1, d / 1.5)));
+    });
+    ctx.putImageData(img, 0, 0);
+  }
   const f = v.frame;
   const colourKey = `${v.roadColour}|${v.load ? v.load.length : 0}`;
   if (f && (f !== prevFrame.current || colourKey !== prevColour.current)) {

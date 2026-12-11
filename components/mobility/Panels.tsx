@@ -4,10 +4,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { btn, btnGhost, btnPrimary, Card } from '@/components/dashboard/Panels';
 import { ASSUMPTION_META, DEFAULT_ASSUMPTIONS, type AssumptionKey, type Assumptions } from '@/lib/assumptions';
 import type { CityData } from '@/lib/engine/types';
-import { deployAt, HOURS, type DestKind, type Frame, type Metrics, type Recovery, type Timeline } from '@/lib/mobility/engine';
+import { deployAt, HOURS, NO_FAILURE, type DestKind, type Frame, type Metrics, type Recovery, type Timeline } from '@/lib/mobility/engine';
 import { presetsFor } from '@/lib/mobility/presets';
 import type { RouteAnswer, Trip } from '@/lib/mobility/route';
 import { MAX_STAGE, type MobState } from '@/lib/mobility/state';
+import { cellOf, pondingAt, storm } from '@/lib/mobility/rain';
+import { EVENTS, replayPlaces } from '@/lib/mobility/replay';
+import { stageAt } from '@/lib/mobility/engine';
 import type { CityIndex } from './Mobility';
 import type { Tool } from './MobilityMap';
 
@@ -105,6 +108,7 @@ export function FailurePanel(props: Ctx & { cities: CityIndex; setCityKey: (k: s
             <input type="range" min={0} max={MAX_STAGE} step={0.1} value={s.stage} className="w-full"
               onChange={(e) => setScenario((x) => ({ ...x, stage: Number(e.target.value) }))} aria-label="Flood severity, metres" />
           </Row>
+          <RainControls {...props} />
           <div>
             <p className="mb-1 text-sm text-muted">Earthquake</p>
             {s.quake ? (
@@ -130,11 +134,84 @@ export function FailurePanel(props: Ctx & { cities: CityIndex; setCityKey: (k: s
               {(s.closures.length > 0 || s.bridges.length > 0) && <button className={btnGhost} onClick={() => setScenario((x) => ({ ...x, closures: [], bridges: [] }))}>Clear</button>}
             </div>
           </div>
-          <button className={`${btnGhost} w-full`} onClick={() => setScenario(() => ({ stage: 0, closures: [], bridges: [], transitOff: [], quake: null, recovery: [] }))}>Reset everything</button>
+          <button className={`${btnGhost} w-full`} onClick={() => setScenario(() => ({ ...NO_FAILURE }))}>Reset everything</button>
         </div>
       </Card>
       <MobilityAssumptions {...props} />
     </>
+  );
+}
+
+function RainControls({ city, st, a, setScenario }: Ctx) {
+  const rain = st.s.rain ?? [];
+  const total = rain.reduce((x, y) => x + y, 0);
+  const peak = Math.max(0, ...rain);
+  const [live, setLive] = useState<{ busy?: boolean; text?: string; error?: string }>({});
+  const forecast = async () => {
+    if (!city) return;
+    setLive({ busy: true });
+    try {
+      const builtIn = ['pune', 'chennai', 'valencia'].includes(city.key);
+      const r = await fetch(builtIn ? `/api/hazard?city=${city.key}` : `/api/hazard?lng=${city.center[0]}&lat=${city.center[1]}`);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error ?? `HTTP ${r.status}`);
+      const stage = d.ratio === null ? st.s.stage : Math.min(MAX_STAGE, Math.max(0, Math.round(a['hazard.ratingK'] * Math.log2(Math.max(1, d.ratio)) * 10) / 10));
+      setScenario((x) => ({ ...x, rain: d.rainHourly ?? [], stage }));
+      setLive({ text: `Next 72 h: ${d.rain72mm} mm of rain${d.ratio === null ? '; no river forecast here, stage unchanged' : `; river discharge ×${d.ratio}, stage ${stage} m`}. Scrub to hour 24 for tomorrow's road map.` });
+    } catch (e) {
+      setLive({ error: `Forecast unavailable (${e instanceof Error ? e.message : 'error'}).` });
+    }
+  };
+  return (
+    <div>
+      <p className="mb-1 text-sm text-muted">Rain {rain.length ? `· ${total.toFixed(0)} mm, peak ${peak.toFixed(0)} mm/h` : ''}</p>
+      <div className="flex flex-wrap gap-1">
+        {[[25, 4, 'Heavy shower'], [50, 3, 'Cloudburst'], [100, 2, 'Extreme burst']].map(([mmh, h, label]) => (
+          <button key={label} className={btnGhost} onClick={() => setScenario((x) => ({ ...x, rain: storm(Number(mmh), Number(h)) }))} title={`${mmh} mm/h for ${h} h`}>{label}</button>
+        ))}
+        <button className={btnGhost} onClick={forecast} disabled={live.busy}>{live.busy ? 'Fetching…' : 'Use the 72 h forecast'}</button>
+        {rain.length > 0 && <button className={btnGhost} onClick={() => setScenario((x) => ({ ...x, rain: [] }))}>No rain</button>}
+      </div>
+      {(live.text || live.error) && <p className={`mt-1 text-[12px] ${live.error ? 'text-signal-ink' : 'text-muted'}`}>{live.text ?? live.error}</p>}
+      <p className="mt-1 text-[12px] text-muted">Rain beyond the drains ({a['rain.drainMmh']} mm/h) ponds in hollows of the ground (blue spots) and floods the roads through them.</p>
+    </div>
+  );
+}
+
+export function ReplayPanel({ city, st, a, hour, setScenario }: Ctx) {
+  const ev = city ? EVENTS[city.key] : undefined;
+  if (!city || !ev) return null;
+  const rows = replayPlaces(city, ev);
+  const stage = stageAt(st.s, a, hour);
+  const pond = st.s.rain?.length ? pondingAt(city, st.s.rain, a, hour) : null;
+  const judged = rows.filter((r) => r.found).map((r) => {
+    const river = stage - r.hand, rainD = pond ? pond[cellOf(city, r.lng, r.lat)] : 0;
+    return { ...r, river, rainD, hit: Math.max(river, rainD) >= 0.1 };
+  });
+  const loaded = JSON.stringify(st.s.rain ?? []) === JSON.stringify(ev.rain);
+  return (
+    <Card title="Check against a real flood" aside={<span className="text-[13px] text-muted">{judged.filter((x) => x.hit).length} of {judged.length} caught</span>}>
+      <p className="text-sm font-medium">{ev.name}</p>
+      <p className="mt-1 text-[12px] text-muted">{ev.rainNote}</p>
+      <button className={`${btnGhost} mt-2`} onClick={() => setScenario((x) => ({ ...x, rain: [...ev.rain] }))} disabled={loaded}>{loaded ? 'Event rain loaded' : 'Load the event rain'}</button>
+      <table className="mt-2 w-full text-[13px]">
+        <thead><tr className="text-left text-muted"><th className="font-normal">Reported flooded</th><th className="text-right font-normal">River floods it from</th><th className="text-right font-normal">Now</th></tr></thead>
+        <tbody>
+          {judged.map((r) => (
+            <tr key={r.label} className="border-t border-ink/10">
+              <td className="py-1.5">{r.label}</td>
+              <td className="tabular py-1.5 text-right">{(r.hand + 0.1).toFixed(1)} m</td>
+              <td className={`py-1.5 text-right ${r.hit ? 'text-lagoon-ink' : 'text-signal-ink'}`}>{r.hit ? `flooded (${Math.max(r.river, r.rainD).toFixed(1)} m${r.rainD > r.river ? ', rain' : ''})` : 'dry'}</td>
+            </tr>
+          ))}
+          {rows.filter((r) => !r.found).map((r) => <tr key={r.label} className="border-t border-ink/10"><td className="py-1.5">{r.label}</td><td colSpan={2} className="py-1.5 text-right text-muted">not in this city file</td></tr>)}
+        </tbody>
+      </table>
+      <p className="mt-2 text-[12px] text-muted">{ev.note} Only places reported as flooded are listed, so this checks misses, not false alarms.</p>
+      <ul className="mt-1 space-y-0.5 text-[12px]">
+        {ev.sources.map((x) => <li key={x.url}><a className="underline" href={x.url} target="_blank" rel="noreferrer">{x.label}</a></li>)}
+      </ul>
+    </Card>
   );
 }
 

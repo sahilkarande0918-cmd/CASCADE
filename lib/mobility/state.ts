@@ -54,6 +54,7 @@ export function decodeMob(hash: string): MobState | null {
         bridges: list(s.bridges, (v): v is string => typeof v === 'string' && NODE.test(v), 100),
         transitOff: list(s.transitOff, (v): v is string => typeof v === 'string' && ROUTE.test(v), 200),
         quake,
+        rain: Array.isArray(s.rain) ? s.rain.slice(0, 72).map((x: unknown) => clamp(Number(x) || 0, 0, 500)) : [],
         recovery: (Array.isArray(s.recovery) ? s.recovery : []).map(recovery).filter((r: Recovery | null): r is Recovery => !!r).slice(0, 40),
       },
       a,
