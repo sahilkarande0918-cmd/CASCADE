@@ -373,19 +373,22 @@ export function roadGraph(net: Net, cost: Float64Array, vOpen?: Uint8Array): Gra
 export const TAG_BOARD = 1 << 24, TAG_RIDE = 2 << 24, TAG_ALIGHT = 3 << 24, TAG_SHUTTLE = 4 << 24;
 
 export type TransitGraph = Graph & { nodeRoute: Int32Array; nodeStop: Int32Array; broken: Uint8Array[] };
+/** Trip options: at night walking avoids unlit streets; step-free skips stops tagged as not wheelchair accessible. */
+export type TripOptions = { night?: boolean; stepFree?: boolean };
 
 /**
  * Walking plus public transport, reversed (arcs point from destination towards origin),
  * so one search from the destinations gives every origin's time to the nearest one.
  * Nodes: road junctions, then one node per (route, stop position) so a transfer pays a wait.
  */
-export function transitGraph(city: CityData, net: Net, st: State, a: Assumptions, driveGraph: Graph): TransitGraph {
+export function transitGraph(city: CityData, net: Net, st: State, a: Assumptions, driveGraph: Graph, opt: TripOptions = {}): TransitGraph {
   const stops = city.transit?.stops ?? [], routes = city.transit?.routes ?? [];
   const arcs: { from: number; to: number; w: number; tag: number }[] = [];
   const rev = (from: number, to: number, w: number, tag: number) => { if (Number.isFinite(w)) arcs.push({ from: to, to: from, w, tag }); };
   for (let i = 0; i < net.eA.length; i++) {
-    rev(net.eA[i], net.eB[i], st.walk[i], i);
-    rev(net.eB[i], net.eA[i], st.walk[i], i);
+    const w = opt.night ? st.walk[i] * (net.lit[i] === 1 ? 1 : net.lit[i] === 0 ? a['safe.unlit'] : a['safe.unknownLit']) : st.walk[i];
+    rev(net.eA[i], net.eB[i], w, i);
+    rev(net.eB[i], net.eA[i], w, i);
   }
   const access = (k: number) => (km(stops[k], { lng: city.road.v[stops[k].road][0], lat: city.road.v[stops[k].road][1] }) / a['mob.accessKmh']) * 60;
   let n = net.nV;
@@ -402,7 +405,7 @@ export function transitGraph(city: CityData, net: Net, st: State, a: Assumptions
     const base = n;
     r.stops.forEach((k, j) => {
       nodeRoute.push(ri); nodeStop.push(k);
-      if (stops[k].road >= 0 && st.stopOpen[k]) {
+      if (stops[k].road >= 0 && st.stopOpen[k] && !(opt.stepFree && stops[k].step === 0)) {
         rev(stops[k].road, base + j, access(k) + wait, TAG_BOARD | ri);
         rev(base + j, stops[k].road, access(k), TAG_ALIGHT | ri);
       }

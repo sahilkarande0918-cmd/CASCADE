@@ -28,8 +28,8 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done.
 
 ## Priority 3: bonus items from the brief
 
-- [ ] **B1. Women's safety and accessibility layers.** Prefer lit streets (OSM `lit=*`) and step-free routes in recovery plans.
-- [ ] **B2. Crowding.** Show which remaining roads and transit routes get overloaded when others close.
+- [x] **B1. Women's safety and accessibility layers.** Prefer lit streets (OSM `lit=*`) and step-free routes in recovery plans.
+- [x] **B2. Crowding.** Show which remaining roads and transit routes get overloaded when others close.
 - [x] **B3. Severity what-if control for every failure type.** Water level, earthquake intensity, road damage extent.
 
 ## Priority 4: realism and field use

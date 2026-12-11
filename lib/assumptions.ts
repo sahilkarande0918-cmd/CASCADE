@@ -98,6 +98,25 @@ const DEFS = {
   'mob.isolationPenalty': { value: 120, label: 'Minutes counted for someone with no route at all', unit: 'min', group: 'Mobility: access', note: 'Lets ranking and the optimizer weigh isolation against slow access.' },
   'mob.accessKmh': { value: 4.5, label: 'Last stretch from the road to the door', unit: 'km/h', group: 'Mobility: access', note: 'Walking speed for the straight-line gap between a place and its nearest junction.' },
 
+  // Mobility: safety and accessibility.
+  'safe.unlit': { value: 2, label: 'Night walking: an unlit street counts as', unit: 'x', group: 'Mobility: safety', note: 'Multiplies walking time, so night routes prefer lit streets (OSM lit=yes).' },
+  'safe.unknownLit': { value: 1.3, label: 'Night walking: lighting unknown counts as', unit: 'x', group: 'Mobility: safety', note: 'Most streets have no lit tag in OSM.' },
+
+  // Mobility: crowding in the busiest hour.
+  'crowd.tripRate': { value: 0.1, label: 'Trips per person in the busiest hour', unit: '', group: 'Mobility: crowding', note: 'Split evenly between hospitals, schools and markets.' },
+  'crowd.carShare': { value: 0.4, label: 'Share of trips by road vehicle', unit: '', group: 'Mobility: crowding', note: 'Car, two-wheeler or auto; the rest walk or take public transport.' },
+  'crowd.occupancy': { value: 1.3, label: 'People per vehicle', unit: '', group: 'Mobility: crowding', note: '' },
+  'cap.motorway': { value: 6000, label: 'Motorway capacity', unit: 'veh/h', group: 'Mobility: crowding', note: 'Both directions.' },
+  'cap.trunk': { value: 4000, label: 'Trunk road capacity', unit: 'veh/h', group: 'Mobility: crowding', note: '' },
+  'cap.primary': { value: 2600, label: 'Primary road capacity', unit: 'veh/h', group: 'Mobility: crowding', note: '' },
+  'cap.secondary': { value: 1800, label: 'Secondary road capacity', unit: 'veh/h', group: 'Mobility: crowding', note: '' },
+  'cap.tertiary': { value: 1200, label: 'Tertiary road capacity', unit: 'veh/h', group: 'Mobility: crowding', note: '' },
+  'cap.unclassified': { value: 700, label: 'Minor road capacity', unit: 'veh/h', group: 'Mobility: crowding', note: '' },
+  'cap.bus': { value: 70, label: 'People per bus', unit: '', group: 'Mobility: crowding', note: 'Crush load, standing included.' },
+  'cap.metro': { value: 900, label: 'People per metro train', unit: '', group: 'Mobility: crowding', note: '' },
+  'cap.rail': { value: 1500, label: 'People per suburban train', unit: '', group: 'Mobility: crowding', note: '' },
+  'cap.tram': { value: 200, label: 'People per tram', unit: '', group: 'Mobility: crowding', note: '' },
+
   // Mobility: recovery actions and when they take effect.
   'rec.reopenHours': { value: 6, label: 'Clearing a blocked road takes', unit: 'h', group: 'Mobility: recovery', note: 'Debris removal or a cleared barricade.' },
   'rec.bridgeHours': { value: 24, label: 'Temporary bridge in place after', unit: 'h', group: 'Mobility: recovery', note: 'Bailey or modular bridge.' },

@@ -15,7 +15,8 @@ import type { MobView, Tool } from './MobilityMap';
 import { radiusFor } from './MobilityMap';
 import { P } from '@/lib/palette';
 import { DistrictPanel, FailurePanel, MetricsPanel, RecoveryPanel, RoutePanel, ToolBar, TransitPanel, type Ctx } from './Panels';
-import { CoveragePanel, CriticalPanel, CutOffPanel, DetourPanel, HospitalPanel, OptimizerPanel } from './Response';
+import { CoveragePanel, CriticalPanel, CrowdingPanel, CutOffPanel, DetourPanel, HospitalPanel, OptimizerPanel } from './Response';
+import type { CrowdReport } from '@/lib/mobility/crowding';
 import type { Critical, Detour, PlanOption } from '@/lib/mobility/analysis';
 import type { Overlay } from './MobilityMap';
 
@@ -47,15 +48,21 @@ export default function Mobility() {
   const [route, setRoute] = useState<{ r: { before: RouteAnswer; during: RouteAnswer; after: RouteAnswer }; key: string } | null>(null);
   const [showTrip, setShowTrip] = useState<'before' | 'during' | 'after'>('during');
   const [shuttleFrom, setShuttleFrom] = useState<number | null>(null);
-  const lanes = useRef<{ tl: Lane; route: Lane; crit: Lane; det: Lane; opt: Lane } | null>(null);
+  const lanes = useRef<{ tl: Lane; route: Lane; crit: Lane; det: Lane; opt: Lane; crowd: Lane } | null>(null);
   const [crit, setCrit] = useState<{ list: Critical[] | null; busy: number | null; key: string }>({ list: null, busy: null, key: '' });
   const [det, setDet] = useState<{ list: Detour[]; key: string } | null>(null);
   const [opt, setOpt] = useState<{ r: { options: PlanOption[]; evaluated: number; candidates: number } | null; busy: number | null; key: string }>({ r: null, busy: null, key: '' });
   const [highlight, setHighlight] = useState<Overlay[]>([]);
+  const [tripOpt, setTripOpt] = useState<{ night: boolean; stepFree: boolean }>({ night: false, stepFree: false });
+  const [roadColour, setRoadColour] = useState<MobView['roadColour']>('time');
+  const [crowd, setCrowd] = useState<{ r: CrowdReport; key: string } | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
 
   useEffect(() => {
-    lanes.current = { tl: new Lane(mobilityWorker), route: new Lane(mobilityWorker), crit: new Lane(mobilityWorker), det: new Lane(mobilityWorker), opt: new Lane(mobilityWorker) };
+    lanes.current = {
+      tl: new Lane(mobilityWorker), route: new Lane(mobilityWorker), crit: new Lane(mobilityWorker),
+      det: new Lane(mobilityWorker), opt: new Lane(mobilityWorker), crowd: new Lane(mobilityWorker),
+    };
     const l = lanes.current;
     return () => Object.values(l).forEach((x) => x.dispose());
   }, []);
@@ -96,17 +103,17 @@ export default function Mobility() {
   }, [city, st.s, a, runKey]);
 
   // The route finder follows the origin, destination kind, hour and scenario.
-  const routeKey = origin && city ? JSON.stringify([runKey, origin.v, destKind, hour]) : '';
+  const routeKey = origin && city ? JSON.stringify([runKey, origin.v, destKind, hour, tripOpt]) : '';
   useEffect(() => {
     if (!origin || !city || !lanes.current) return;
     const id = setTimeout(() => {
-      lanes.current!.route.send({ type: 'route', city: city.key, s: st.s, a, h: hour, origin: origin.v, kind: destKind }, (msg) => {
+      lanes.current!.route.send({ type: 'route', city: city.key, s: st.s, a, h: hour, origin: origin.v, kind: destKind, opt: tripOpt }, (msg) => {
         if (msg.type === 'route') setRoute({ r: { before: msg.before, during: msg.during, after: msg.after }, key: routeKey });
         else if (msg.type === 'error') setError(msg.message);
       });
     }, 200);
     return () => clearTimeout(id);
-  }, [origin, city, st.s, a, hour, destKind, routeKey]);
+  }, [origin, city, st.s, a, hour, destKind, tripOpt, routeKey]);
 
   const [mapWorld, setMapWorld] = useState<'disrupted' | 'recovered'>('recovered');
   const hasPlan = st.s.recovery.length > 0;
@@ -119,6 +126,16 @@ export default function Mobility() {
         if (msg.type === 'detours') setDet({ list: msg.list, key: detKey });
       });
     }, 300);
+    return () => clearTimeout(id);
+  }, [city, st.s, a, hour, withPlan, detKey]);
+
+  useEffect(() => {
+    if (!city || !lanes.current) return;
+    const id = setTimeout(() => {
+      lanes.current!.crowd.send({ type: 'crowding', city: city.key, s: st.s, a, h: hour, rec: withPlan }, (msg) => {
+        if (msg.type === 'crowding') setCrowd({ r: msg.report, key: detKey });
+      });
+    }, 400);
     return () => clearTimeout(id);
   }, [city, st.s, a, hour, withPlan, detKey]);
 
@@ -196,7 +213,7 @@ export default function Mobility() {
     origin: origin ? [origin.lng, origin.lat] : null,
     selectedDistrict: district,
     overlays: [...highlight, ...(trip?.drive ? [{ kind: 'line' as const, coords: trip.drive.legs[0].coords, color: P.coral, width: 3 }] : [])],
-    roadColour: 'time', load: null,
+    roadColour, load: crowd && crowd.key === detKey ? crowd.r.now.road : null,
   };
 
   const ctx: Ctx = { city, st, a, update, setScenario, hour, fresh, frameD, frameR, hasPlan };
@@ -231,7 +248,7 @@ export default function Mobility() {
                 {error && <p className="rounded-full bg-signal px-4 py-2 text-[14px] text-ink">Engine error: {error}</p>}
               </div>
             </div>
-            <Legend />
+            <Legend mode={roadColour} setMode={setRoadColour} city={city} />
             {highlight.length > 0 && (
               <button className="absolute bottom-10 right-14 rounded-full bg-cream/90 px-3 py-1.5 text-[13px] shadow" onClick={() => setHighlight([])}>Clear highlight</button>
             )}
@@ -258,19 +275,44 @@ export default function Mobility() {
           <DetourPanel {...ctx} list={det && det.key === detKey ? det.list : null} highlight={setHighlight} />
           <CriticalPanel {...ctx} busy={crit.busy} list={crit.key === runKey ? crit.list : null} onRun={runCriticality} highlight={setHighlight} />
           <RoutePanel {...ctx} origin={origin} pick={() => setTool('route')} destKind={destKind} setDestKind={setDestKind}
-            answer={route && route.key === routeKey ? route.r : null} showTrip={showTrip} setShowTrip={setShowTrip} clear={() => { setOrigin(null); setRoute(null); }} />
+            answer={route && route.key === routeKey ? route.r : null} showTrip={showTrip} setShowTrip={setShowTrip} clear={() => { setOrigin(null); setRoute(null); }}
+            tripOpt={tripOpt} setTripOpt={setTripOpt} />
+          <CrowdingPanel {...ctx} report={crowd && crowd.key === detKey ? crowd.r : null} highlight={setHighlight} showOnMap={() => setRoadColour('load')} />
         </aside>
       </div>
     </div>
   );
 }
 
-function Legend() {
+function Legend({ mode, setMode, city }: { mode: MobView['roadColour']; setMode: (m: MobView['roadColour']) => void; city: CityData | null }) {
   const sw = (c: string) => <span className="inline-block h-1.5 w-5 rounded-full" style={{ background: c }} />;
+  const litShare = city ? (() => {
+    let yes = 0, no = 0, all = 0;
+    for (const e of city.road.e) { const n = e[4].length / 2; all += n; if (e[6] === 1) yes += n; else if (e[6] === 0) no += n; }
+    return { yes: (100 * yes) / (all || 1), no: (100 * no) / (all || 1) };
+  })() : null;
+  const stepKnown = city?.transit?.stops.length ? (100 * city.transit.stops.filter((s) => s.step !== -1).length) / city.transit.stops.length : null;
   return (
-    <div className="pointer-events-none absolute bottom-10 left-3 hidden rounded-2xl bg-cream/85 px-3 py-2 text-[12px] backdrop-blur sm:block">
-      <p className="mb-1 font-medium">Drive time to the nearest hospital</p>
-      <div className="flex items-center gap-1.5">{sw('var(--lagoon)')} 0 {sw('var(--amber)')} 20 {sw('var(--coral)')} 35 {sw('var(--dusk)')} 60+ min</div>
+    <div className="absolute bottom-10 left-3 hidden max-w-[300px] rounded-2xl bg-cream/90 px-3 py-2 text-[12px] backdrop-blur sm:block">
+      <div className="mb-1.5 flex gap-1" role="radiogroup" aria-label="Colour roads by">
+        {([['time', 'Travel time'], ['lit', 'Lighting'], ['load', 'Crowding']] as const).map(([m, l]) => (
+          <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+            className={`rounded-full px-2 py-0.5 ${mode === m ? 'bg-amber font-medium' : 'bg-surface'}`}>{l}</button>
+        ))}
+      </div>
+      {mode === 'time' && <>
+        <p className="mb-1">Drive time to the nearest hospital</p>
+        <div className="flex items-center gap-1.5">{sw('var(--lagoon)')} 0 {sw('var(--amber)')} 20 {sw('var(--coral)')} 35 {sw('var(--dusk)')} 60+ min</div>
+      </>}
+      {mode === 'lit' && <>
+        <p className="mb-1">Street lighting from OSM (lit tag)</p>
+        <div className="flex items-center gap-1.5">{sw('var(--amber)')} lit {sw('var(--plum)')} unlit {sw('color-mix(in oklab, var(--ink) 40%, var(--cream))')} not recorded</div>
+        {litShare && <p className="mt-1 text-muted">{litShare.yes.toFixed(0)}% of mapped road length tagged lit, {litShare.no.toFixed(0)}% unlit, the rest unknown.{stepKnown !== null ? ` ${stepKnown.toFixed(0)}% of stops record wheelchair access.` : ''}</p>}
+      </>}
+      {mode === 'load' && <>
+        <p className="mb-1">Busiest-hour traffic against capacity</p>
+        <div className="flex items-center gap-1.5">{sw('color-mix(in oklab, var(--lagoon) 70%, var(--cream))')} light {sw('var(--amber)')} 60% {sw('var(--coral)')} full {sw('var(--signal)')} 150%</div>
+      </>}
       <div className="mt-1 flex items-center gap-1.5">{sw('var(--signal)')} closed, debris, bridge out {sw('color-mix(in oklab, var(--lagoon) 55%, var(--plum))')} flooded</div>
     </div>
   );

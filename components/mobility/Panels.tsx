@@ -211,7 +211,8 @@ export function RecoveryPanel({ city, st, a, setScenario, tool, setTool, shuttle
     if (x.kind === 'bridge') return `Temporary bridge at ${city.nodes.find((n) => n.id === x.node)?.name ?? x.node}`;
     if (x.kind === 'bus') return `Replacement bus for ${city.transit?.routes.find((t) => t.id === x.route)?.name ?? x.route}`;
     const s = city.transit?.stops ?? [];
-    return `Shuttle ${s[x.from]?.name ?? x.from} to ${s[x.to]?.name ?? x.to}`;
+    const access = (k: number) => (s[k]?.step === 1 ? 'step-free' : s[k]?.step === 0 ? 'not step-free' : 'access unknown');
+    return `Shuttle ${s[x.from]?.name ?? x.from} (${access(x.from)}) to ${s[x.to]?.name ?? x.to} (${access(x.to)})`;
   };
   return (
     <Card title="Recovery plan" aside={<span className="text-[13px] text-lagoon-ink">{r.length} action{r.length === 1 ? '' : 's'}</span>}>
@@ -354,10 +355,11 @@ export function DistrictPanel({ city, fresh, frameD, frameR, hasPlan, district, 
 
 // ---- right: trip planner -------------------------------------------------------------------
 
-export function RoutePanel({ origin, pick, destKind, setDestKind, answer, showTrip, setShowTrip, clear }: Ctx & {
+export function RoutePanel({ origin, pick, destKind, setDestKind, answer, showTrip, setShowTrip, clear, tripOpt, setTripOpt }: Ctx & {
   origin: { lng: number; lat: number } | null; pick: () => void; destKind: DestKind; setDestKind: (k: DestKind) => void;
   answer: { before: RouteAnswer; during: RouteAnswer; after: RouteAnswer } | null;
   showTrip: 'before' | 'during' | 'after'; setShowTrip: (t: 'before' | 'during' | 'after') => void; clear: () => void;
+  tripOpt: { night: boolean; stepFree: boolean }; setTripOpt: (o: { night: boolean; stepFree: boolean }) => void;
 }) {
   const trip = (t: Trip, title: string) => (
     <div>
@@ -366,6 +368,10 @@ export function RoutePanel({ origin, pick, destKind, setDestKind, answer, showTr
         <>
           <p className="tabular text-sm">{t.minutes.toFixed(0)} min{t.dest ? ` to ${t.dest}` : ''}</p>
           <p className="text-[12px] text-muted">{t.legs.map((l) => `${l.label} ${Math.max(1, Math.round(l.minutes))}′`).join(' → ')}</p>
+          {t.lit && (t.lit.yes + t.lit.no + t.lit.unknown > 0) && (
+            <p className="text-[12px] text-muted">Walking on lit streets {Math.round(t.lit.yes * 100)}% · unlit {Math.round(t.lit.no * 100)}% · not recorded {Math.round(t.lit.unknown * 100)}%
+              {t.stopsUnknown ? ` · ${t.stopsUnknown} stop${t.stopsUnknown > 1 ? 's' : ''} with unknown step-free access` : ''}</p>
+          )}
         </>
       ) : <p className="text-sm text-signal-ink">No route</p>}
     </div>
@@ -377,6 +383,10 @@ export function RoutePanel({ origin, pick, destKind, setDestKind, answer, showTr
         {(['hospital', 'school', 'market', 'fire_station'] as DestKind[]).map((k) => (
           <button key={k} role="radio" aria-checked={destKind === k} className={chip(destKind === k)} onClick={() => setDestKind(k)}>{DEST_LABEL[k]}</button>
         ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-3 text-[13px]">
+        <label className="flex items-center gap-1.5"><input type="checkbox" checked={tripOpt.night} onChange={(e) => setTripOpt({ ...tripOpt, night: e.target.checked })} />At night: prefer lit streets</label>
+        <label className="flex items-center gap-1.5"><input type="checkbox" checked={tripOpt.stepFree} onChange={(e) => setTripOpt({ ...tripOpt, stepFree: e.target.checked })} />Step-free</label>
       </div>
       {!origin ? (
         <button className={`${btnPrimary} mt-3`} onClick={pick}>Pick a starting point on the map</button>

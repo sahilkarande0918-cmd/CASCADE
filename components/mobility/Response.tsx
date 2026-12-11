@@ -8,6 +8,7 @@ import { surge, type Critical, type Detour, type PlanOption } from '@/lib/mobili
 import { P } from '@/lib/palette';
 import type { Overlay } from './MobilityMap';
 import type { Ctx } from './Panels';
+import type { CrowdReport } from '@/lib/mobility/crowding';
 
 const people = (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(x >= 10000 ? 0 : 1)}k` : `${Math.round(x)}`);
 const districtsOf = (city: CityData | null) => city?.nodes.filter((n) => n.kind === 'district' && n.road >= 0) ?? [];
@@ -225,6 +226,47 @@ export function OptimizerPanel({ city, setScenario, busy, result, onRun }: Ctx &
         </ol>
       ) : <p className="mt-3 text-sm text-muted">Nothing in the catalogue helps this scenario: no blocked road, failed bridge, shallow flood or downed line on a route people use.</p>)}
       <p className="mt-2 text-[12px] text-muted">Searches clearing roads, pumps, temporary bridges and replacement buses for the scenario at hour 72, greedy with lazy evaluation. Options B and C do without the best first moves.</p>
+    </Card>
+  );
+}
+
+// ---- B2: crowding --------------------------------------------------------------------------
+
+export function CrowdingPanel({ city, report, highlight, showOnMap }: Ctx & { report: CrowdReport | null; highlight: (o: Overlay[]) => void; showOnMap: () => void }) {
+  if (!city) return null;
+  const p = (x: number) => `${Math.round(x * 100)}%`;
+  return (
+    <Card title="Crowding in the busiest hour" aside={<button className={`${btn} min-h-7 text-[13px] text-muted`} onClick={showOnMap}>Show on map</button>}>
+      {!report ? <p className="text-sm text-muted">Assigning trips…</p> : (
+        <>
+          {report.roads.length ? (
+            <table className="w-full text-[13px]">
+              <thead><tr className="text-left text-muted"><th className="font-normal">Road</th><th className="text-right font-normal">Before</th><th className="text-right font-normal">Now</th></tr></thead>
+              <tbody>
+                {report.roads.map((r) => (
+                  <tr key={r.name} className="cursor-pointer border-t border-ink/10 hover:bg-surface/60" onClick={() => highlight(r.edges.map((e) => ({ kind: 'line' as const, coords: city.road.e[e][4], color: P.signal, width: 7 })))}>
+                    <td className="py-1.5 pr-2">{r.name}</td><td className="tabular py-1.5 text-right">{p(r.before)}</td>
+                    <td className={`tabular py-1.5 text-right ${r.now > 1 ? 'text-signal-ink' : 'text-amber-ink'}`}>{p(r.now)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="text-sm text-muted">No road above 80% of capacity.</p>}
+          {report.lines.length > 0 && (
+            <table className="mt-3 w-full text-[13px]">
+              <thead><tr className="text-left text-muted"><th className="font-normal">Line</th><th className="text-right font-normal">Before</th><th className="text-right font-normal">Now</th></tr></thead>
+              <tbody>
+                {report.lines.map((l) => (
+                  <tr key={l.route} className="border-t border-ink/10"><td className="py-1.5 pr-2">{l.name}</td><td className="tabular py-1.5 text-right">{p(l.before)}</td>
+                    <td className={`tabular py-1.5 text-right ${l.now > 1 ? 'text-signal-ink' : ''}`}>{p(l.now)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+      <p className="mt-2 text-[12px] text-muted">Load against capacity. Trips from each neighbourhood to its nearest hospital, school and market; trip rate, vehicle share and capacities are assumptions. Shows where diverted traffic and riders pile up.
+        {city.transit?.source.startsWith('OpenStreetMap') ? ' Only part of the transit network is mapped in OSM, so the mapped lines carry every rider and run fuller than they really would; a full GTFS feed fixes that.' : ''}</p>
     </Card>
   );
 }

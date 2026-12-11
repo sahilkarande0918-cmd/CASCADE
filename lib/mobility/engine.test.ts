@@ -168,3 +168,35 @@ describe('city response', async () => {
     expect(r.options[0].gainHours).toBeGreaterThan(0);
   });
 });
+
+describe('safety, accessibility and crowding', async () => {
+  const { routeFrom } = await import('./route');
+  const { crowding } = await import('./crowding');
+  const unlitMain = () => {
+    const c = town();
+    c.road.e = c.road.e.map((e, i) => (i <= 2 ? [e[0], e[1], e[2], e[3], e[4], e[5], 0, e[7]] : e)) as CityData['road']['e'];
+    return c;
+  };
+  test('at night, walking prefers the lit bypass over the unlit main street', () => {
+    const c = unlitMain();
+    const noTransit = S({ transitOff: ['bus', 'met'] });
+    const day = routeFrom(c, noTransit, A, 0, false, 0, 'hospital');
+    const night = routeFrom(c, noTransit, A, 0, false, 0, 'hospital', { night: true });
+    expect(day.pt!.lit!.no).toBeCloseTo(1, 5);
+    expect(night.pt!.lit!.yes).toBeCloseTo(1, 5);
+    expect(night.pt!.minutes).toBeGreaterThan(day.pt!.minutes); // a longer walk, timed honestly
+  });
+  test('step-free trips skip stops tagged as not accessible', () => {
+    const c = town();
+    c.transit!.stops[0].step = 0;
+    const r = routeFrom(c, NO_FAILURE, A, 0, false, 0, 'hospital', { stepFree: true });
+    expect(r.pt!.legs.some((l) => l.mode === 'metro' || l.mode === 'bus')).toBe(false);
+  });
+  test('closing the main line moves its traffic onto the bypass', () => {
+    const c = town();
+    const r = crowding(c, S({ closures: [0] }), A, 72, false);
+    expect(r.before.road[0]).toBeGreaterThan(0);
+    expect(r.now.road[0]).toBe(0);
+    expect(r.now.road[3]).toBeGreaterThan(r.before.road[3]);
+  });
+});

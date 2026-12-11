@@ -3,17 +3,24 @@
 
 import type { Assumptions } from '../assumptions';
 import type { CityData } from '../engine/types';
-import { analyse, dijkstra, network, stateAt, TAG_ALIGHT, TAG_BOARD, TAG_RIDE, TAG_SHUTTLE, type DestKind, type MobScenario } from './engine';
+import { dijkstra, network, roadGraph, stateAt, TAG_ALIGHT, TAG_BOARD, TAG_RIDE, TAG_SHUTTLE, transitGraph, type DestKind, type MobScenario, type TripOptions } from './engine';
 
 export type Leg = { mode: 'drive' | 'walk' | 'bus' | 'metro' | 'rail' | 'tram' | 'shuttle'; label: string; minutes: number; coords: number[] };
-export type Trip = { minutes: number; legs: Leg[]; dest: string } | null;
+export type Trip = {
+  minutes: number; legs: Leg[]; dest: string;
+  /** Walking only: share of the distance on streets tagged lit, tagged unlit, and untagged. */
+  lit?: { yes: number; no: number; unknown: number };
+  /** Stops used whose accessibility is unknown (step-free trips already avoid known inaccessible ones). */
+  stopsUnknown?: number;
+} | null;
 export type RouteAnswer = { drive: Trip; pt: Trip };
 
 /** Fastest trip from junction `origin` to the nearest open place of `kind`, by car and by walking plus transit. */
-export function routeFrom(city: CityData, s: MobScenario, a: Assumptions, h: number, rec: boolean, origin: number, kind: DestKind): RouteAnswer {
+export function routeFrom(city: CityData, s: MobScenario, a: Assumptions, h: number, rec: boolean, origin: number, kind: DestKind, opt: TripOptions = {}): RouteAnswer {
   const net = network(city, a);
   const st = stateAt(city, s, a, h, rec);
-  const { g, tg } = analyse(city, net, st, a);
+  const g = roadGraph(net, st.drive, st.vOpen);
+  const tg = transitGraph(city, net, st, a, g, opt);
   const src: [number, number][] = [];
   const srcDest = new Map<number, string>();
   net.dests.forEach((d, i) => {
@@ -46,10 +53,19 @@ export function routeFrom(city: CityData, s: MobScenario, a: Assumptions, h: num
       else legs.push({ mode, label, minutes, coords: [...coords] });
     };
     let v = origin;
+    const lit = { yes: 0, no: 0, unknown: 0 };
+    const usedStops = new Set<number>();
     while (pg.from[v] >= 0) {
       const u = pg.from[v], tag = pg.prev[v], w = pg.dist[v] - pg.dist[u];
       const kindTag = tag & ~0xffffff, idx = tag & 0xffffff;
-      if (kindTag === 0) push('walk', 'Walk', w, seg(idx));
+      if (kindTag === TAG_BOARD || kindTag === TAG_ALIGHT) usedStops.add(tg.nodeStop[(v >= net.nV ? v : u) - net.nV]);
+      if (kindTag === 0) {
+        const l = net.lit[idx];
+        lit[l === 1 ? 'yes' : l === 0 ? 'no' : 'unknown'] += net.len[idx];
+        push('walk', 'Walk', (net.len[idx] / a['speed.walk']) * 60, seg(idx));
+        v = u;
+        continue;
+      }
       else if (kindTag === TAG_RIDE || kindTag === TAG_BOARD || kindTag === TAG_ALIGHT) {
         const r = routes[idx];
         const p = (n: number) => (n >= net.nV ? [stops[tg.nodeStop[n - net.nV]].lng, stops[tg.nodeStop[n - net.nV]].lat] : [city.road.v[n][0], city.road.v[n][1]]);
@@ -59,7 +75,14 @@ export function routeFrom(city: CityData, s: MobScenario, a: Assumptions, h: num
       v = u;
     }
     // Boarding arcs carry the wait; fold tiny walk legs (the stop's access) into a clear sequence.
-    pt = { minutes: pg.dist[origin], dest: srcDest.get(v) ?? '', legs: legs.filter((l) => l.minutes > 0.05 || l.mode !== 'walk') };
+    const total = lit.yes + lit.no + lit.unknown || 1;
+    // Real minutes, not the search cost (which inflates unlit streets at night), plus the last stretch to the door.
+    const minutes = legs.reduce((sum, l) => sum + l.minutes, 0) + pg.dist[v];
+    pt = {
+      minutes, dest: srcDest.get(v) ?? '', legs: legs.filter((l) => l.minutes > 0.05 || l.mode !== 'walk'),
+      lit: { yes: lit.yes / total, no: lit.no / total, unknown: lit.unknown / total },
+      stopsUnknown: [...usedStops].filter((k) => stops[k]?.step === -1).length,
+    };
   }
   return { drive, pt };
 }
