@@ -1,0 +1,40 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #FFF4E8; font-family: 'Stack Sans Text', sans-serif; color: #1A0A22; }
+    #cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    #frame { position: absolute; left: 200px; top: 150px; width: 1520px; height: 855px; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 120px -40px rgba(26,10,34,0.55); }
+    #frame video { position: absolute; left: 0; top: 0; width: 1520px; height: 855px; }
+    #step { position: absolute; left: 200px; top: 34px; font-size: 28px; letter-spacing: 0.06em; text-transform: uppercase; color: #2EC4B6; }
+    #chips { position: absolute; left: 200px; right: 200px; top: 76px; display: flex; gap: 12px; }
+    .chip { border-radius: 999px; padding: 10px 22px; font-size: 28px; background: #1A0A22; color: #FFF4E8; white-space: nowrap; }
+    .chip i { font-style: normal; color: #2EC4B6; margin-right: 8px; }
+  </style>
+  <div id="root" data-composition-id="fix" data-width="1920" data-height="1080">
+    <div id="cam">
+      <div id="frame"><video id="rec" class="clip" src="assets/rec/fix.mp4" data-start="1.0" data-duration="10.06" muted playsinline></video></div>
+    </div>
+    <div id="step">Step 3 · Find the best fix</div>
+    <div id="chips">
+      <div class="chip" id="k1"><i>●</i>Clear a road</div>
+      <div class="chip" id="k2"><i>●</i>Pump it dry</div>
+      <div class="chip" id="k3"><i>●</i>Temporary bridge</div>
+      <div class="chip" id="k4"><i>●</i>Replacement bus</div>
+      <div class="chip" id="k5"><i>●</i>Medical camp</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo('#frame', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'expo.out' }, 0.1);
+    tl.fromTo('#step', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out' }, 0.4);
+    // Push in on the "Fix it" card (right column of the recording) while crews are chosen and the plan comes back.
+    tl.to('#cam', { scale: 1.6, x: -1459, y: -662, duration: 0.8, ease: 'power3.inOut' }, 1.2);
+    // The fixes, as they are named.
+    [['#k1', 4.3], ['#k2', 5.0], ['#k3', 6.1], ['#k4', 7.1], ['#k5', 8.2]].forEach(([s, t]) =>
+      tl.fromTo(s, { opacity: 0, y: 16, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(1.5)' }, t));
+    // Back out to see the map change with the plan.
+    tl.to('#cam', { scale: 1, x: 0, y: 0, duration: 0.8, ease: 'power3.inOut' }, 8.9);
+    tl.to('#frame', { scale: 0.6, opacity: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power3.in' }, 12.2);
+    tl.to('#chips .chip', { opacity: 0, duration: 0.2, stagger: 0.03 }, 12.3);
+    window.__timelines['fix'] = tl;
+  </script>
+</template>

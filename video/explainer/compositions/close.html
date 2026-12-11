@@ -1,0 +1,39 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #1A0A22; font-family: 'Stack Sans Text', sans-serif; color: #FFF4E8; }
+    #push { position: absolute; inset: 0; }
+    #push video { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
+    #veil { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(26,10,34,0.35), rgba(26,10,34,0.85)); }
+    #lock { position: absolute; left: 0; right: 0; top: 300px; display: flex; align-items: center; justify-content: center; gap: 30px; }
+    #mark { width: 120px; height: 120px; border-radius: 50%; background: #FFB020; display: grid; place-items: center; }
+    #word { font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 160px; letter-spacing: -0.04em; }
+    #line { position: absolute; left: 0; right: 0; top: 520px; text-align: center; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 66px; letter-spacing: -0.02em; }
+    #line span { display: inline-block; margin: 0 0.12em; }
+    #line .acc { color: #FFB020; }
+    #url { position: absolute; left: 0; right: 0; top: 690px; text-align: center; font-size: 32px; }
+    #fine { position: absolute; left: 0; right: 0; top: 750px; text-align: center; font-size: 28px; color: rgba(255,244,232,0.6); }
+    #black { position: absolute; inset: 0; background: #1A0A22; }
+  </style>
+  <div id="root" data-composition-id="close" data-width="1920" data-height="1080">
+    <div id="push"><video id="v" class="clip" src="assets/footage/skyline.mp4" data-start="0" data-duration="10.1" data-media-start="4" muted playsinline></video></div>
+    <div id="veil"></div>
+    <div id="lock"><div id="mark"><svg width="64" height="64" viewBox="0 0 16 16"><circle cx="4" cy="11" r="2.2" fill="#1A0A22" /><circle cx="12" cy="5" r="2.2" fill="#1A0A22" opacity="0.35" /><path d="M5.6 9.6 10.4 6.4" stroke="#1A0A22" stroke-width="1.4" stroke-linecap="round" /></svg></div><div id="word">Cascade</div></div>
+    <div id="line"><span>Keep</span><span>the</span><span>city</span><span class="acc">moving,</span><span>even</span><span>when</span><span>it</span><span>breaks.</span></div>
+    <div id="url">cascade-jade-chi.vercel.app</div>
+    <div id="fine">Simulated scenarios from open data · OpenStreetMap, GTFS, terrain tiles</div>
+    <div id="black"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo('#push', { scale: 1.06 }, { scale: 1.0, duration: 10.1, ease: 'none' }, 0);
+    tl.fromTo('#black', { opacity: 1 }, { opacity: 0, duration: 0.5, ease: 'power2.out' }, 0);
+    tl.fromTo('#mark', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.4)' }, 0.5);
+    tl.fromTo('#word', { opacity: 0, filter: 'blur(10px)', scale: 1.08 }, { opacity: 1, filter: 'blur(0px)', scale: 1, duration: 0.6, ease: 'expo.out' }, 0.6);
+    const at = [1.6, 1.9, 2.0, 2.3, 2.8, 3.0, 3.2, 3.4];
+    gsap.utils.toArray('#line span').forEach((w, i) => tl.fromTo(w, { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, ease: 'power4.out' }, at[i]));
+    tl.fromTo('#url', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' }, 4.4);
+    tl.fromTo('#fine', { opacity: 0 }, { opacity: 1, duration: 0.5 }, 4.9);
+    tl.to('#black', { opacity: 1, duration: 0.8, ease: 'power2.in' }, 9.3);
+    window.__timelines['close'] = tl;
+  </script>
+</template>

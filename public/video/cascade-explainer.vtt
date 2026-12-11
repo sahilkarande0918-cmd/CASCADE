@@ -1,129 +1,172 @@
 WEBVTT
 
-1
-00:00:00.800 --> 00:00:01.900
-One failure.
+00:00:01.600 --> 00:00:03.280
+When a city floods,
 
-2
-00:00:03.100 --> 00:00:04.100
-Then the next.
+00:00:03.280 --> 00:00:04.720
+the water is only half the
 
-3
-00:00:05.800 --> 00:00:07.200
-Cities don't fail one system
+00:00:04.720 --> 00:00:05.440
+problem.
 
-4
-00:00:07.200 --> 00:00:07.800
-at a time.
+00:00:05.440 --> 00:00:06.880
+The other half is the road
 
-5
-00:00:07.800 --> 00:00:09.500
-Power feeds water, water feeds
+00:00:06.880 --> 00:00:07.760
+that goes under.
 
-6
-00:00:09.500 --> 00:00:11.000
-hospitals, and roads hold it
+00:00:07.760 --> 00:00:09.040
+The bridge that closes.
 
-7
-00:00:11.000 --> 00:00:11.900
-all together.
+00:00:09.040 --> 00:00:10.720
+The bus that stops.
 
-8
-00:00:13.900 --> 00:00:15.300
-Cascade reads a real city
+00:00:10.720 --> 00:00:12.640
+One closed bridge can leave a
 
-9
-00:00:15.300 --> 00:00:16.600
-from open map data, and
+00:00:12.640 --> 00:00:13.840
+whole neighbourhood with no way to
 
-10
-00:00:16.600 --> 00:00:19.300
-joins every substation, pump, mast
+00:00:13.840 --> 00:00:16.560
+reach a hospital.
 
-11
-00:00:19.300 --> 00:00:20.800
-and hospital into one dependency
+00:00:16.560 --> 00:00:19.280
+In 2015, the Adyar river rose
 
-12
-00:00:20.800 --> 00:00:21.300
-graph.
+00:00:19.280 --> 00:00:21.280
+in Chennai, and the Saidapet bridge
 
-13
-00:00:21.300 --> 00:00:22.700
-Every guessed link is marked
+00:00:21.280 --> 00:00:22.960
+flooded, cutting off whole parts of
 
-14
-00:00:22.700 --> 00:00:23.600
-as a guess.
+00:00:22.960 --> 00:00:26.090
+the city.
 
-15
-00:00:25.000 --> 00:00:26.800
-Fail one water treatment plant,
+00:00:26.160 --> 00:00:28.000
+We built Cascade to see that
 
-16
-00:00:26.800 --> 00:00:27.900
-and the water towers run
+00:00:28.000 --> 00:00:31.520
+coming, and to fix it.
 
-17
-00:00:27.900 --> 00:00:29.100
-dry by hour eight.
+00:00:31.520 --> 00:00:32.960
+Pick a real city.
 
-18
-00:00:29.100 --> 00:00:30.700
-Clinics follow at sixteen.
+00:00:32.960 --> 00:00:34.400
+Then pick what goes wrong:
 
-19
-00:00:30.700 --> 00:00:31.900
-Hospitals hold out on their
+00:00:34.400 --> 00:00:35.360
+a river flood,
 
-20
-00:00:31.900 --> 00:00:33.500
-tanks until hour thirty-two.
+00:00:35.360 --> 00:00:37.200
+a cloudburst, an earthquake,
 
-21
-00:00:34.200 --> 00:00:36.000
-Three hundred and twelve facilities,
+00:00:37.200 --> 00:00:40.490
+failed bridges and trains.
 
-22
-00:00:36.000 --> 00:00:37.600
-from one failure, hour by
+00:00:40.560 --> 00:00:42.480
+Cascade reads the city from open
 
-23
-00:00:37.600 --> 00:00:38.200
-hour.
+00:00:42.480 --> 00:00:44.000
+data. Every road,
 
-24
-00:00:40.600 --> 00:00:41.900
-Then plan around it.
+00:00:44.000 --> 00:00:45.920
+bridge, bus and metro line.
 
-25
-00:00:41.900 --> 00:00:43.200
-Let the optimizer pick the
+00:00:45.920 --> 00:00:49.760
+Every hospital, school and market.
 
-26
-00:00:43.200 --> 00:00:44.800
-three moves that matter most,
+00:00:49.760 --> 00:00:51.200
+Then it plays out the next
 
-27
-00:00:44.800 --> 00:00:46.500
-compare plans side by side,
+00:00:51.200 --> 00:00:53.360
+seventy-two hours, hour by hour,
 
-28
-00:00:46.500 --> 00:00:47.900
-and click any failure to
+00:00:53.360 --> 00:00:54.880
+and shows who gets cut off,
 
-29
-00:00:47.900 --> 00:00:49.500
-see exactly why it happened.
+00:00:54.880 --> 00:00:55.770
+and when.
 
-30
-00:00:52.800 --> 00:00:53.600
-Cascade.
+00:00:57.650 --> 00:00:58.290
+In this flood,
 
-31
-00:00:53.600 --> 00:00:54.900
-Watch a city fail, then
+00:00:58.290 --> 00:01:00.210
+fifteen neighbourhoods lose their last road
 
-32
-00:00:54.900 --> 00:00:56.000
-plan around it.
+00:01:00.210 --> 00:01:00.690
+to a hospital.
+
+00:01:00.690 --> 00:01:05.890
+Three hundred and fifty thousand people.
+
+00:01:05.890 --> 00:01:07.410
+Now tell it how many repair
+
+00:01:07.410 --> 00:01:08.210
+crews you have.
+
+00:01:08.210 --> 00:01:09.890
+It tries every fix it knows:
+
+00:01:09.890 --> 00:01:10.610
+clear a road,
+
+00:01:10.610 --> 00:01:11.570
+pump it dry,
+
+00:01:11.570 --> 00:01:12.610
+a temporary bridge,
+
+00:01:12.610 --> 00:01:13.730
+a replacement bus,
+
+00:01:13.730 --> 00:01:14.610
+a medical camp.
+
+00:01:14.610 --> 00:01:15.970
+And it picks what reaches the
+
+00:01:15.970 --> 00:01:18.930
+most people.
+
+00:01:18.930 --> 00:01:19.330
+With five crews,
+
+00:01:19.330 --> 00:01:20.370
+three hundred and fifty thousand becomes
+
+00:01:20.370 --> 00:01:26.370
+one hundred and eighty thousand.
+
+00:01:26.370 --> 00:01:28.290
+Planners get the full toolkit:
+
+00:01:28.290 --> 00:01:29.490
+safe routes at night,
+
+00:01:29.490 --> 00:01:32.130
+step-free trips, detours for traffic police,
+
+00:01:32.130 --> 00:01:33.970
+crowding, and the links most worth
+
+00:01:33.970 --> 00:01:36.860
+strengthening.
+
+00:01:36.930 --> 00:01:38.530
+It runs in the browser,
+
+00:01:38.530 --> 00:01:39.970
+works offline for crews in the
+
+00:01:39.970 --> 00:01:41.330
+field, and we check it against
+
+00:01:41.330 --> 00:01:46.380
+real floods, misses included.
+
+00:01:46.450 --> 00:01:48.690
+Cascade. Keep the city moving,
+
+00:01:48.690 --> 00:01:50.540
+even when it breaks.

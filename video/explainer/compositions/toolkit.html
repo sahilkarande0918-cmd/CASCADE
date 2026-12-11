@@ -1,0 +1,37 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #FFF4E8; font-family: 'Stack Sans Text', sans-serif; color: #1A0A22; }
+    #head { position: absolute; left: 0; right: 0; top: 400px; text-align: center; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 120px; letter-spacing: -0.03em; }
+    #head b { font-weight: 300; color: #B83A7A; }
+    .shot { position: absolute; inset: 0; overflow: hidden; }
+    .shot .zoom { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    .shot video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    .label { position: absolute; left: 80px; bottom: 170px; background: #1A0A22; color: #FFF4E8; border-radius: 18px; padding: 16px 28px; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 54px; letter-spacing: -0.01em; }
+    .label small { display: block; font-family: 'Stack Sans Text', sans-serif; font-size: 28px; color: rgba(255,244,232,0.7); }
+  </style>
+  <div id="root" data-composition-id="toolkit" data-width="1920" data-height="1080">
+    <div id="head">The full <b>toolkit</b></div>
+    <div id="s1" class="shot"><div class="zoom" id="z1"><video id="v1" class="clip" src="assets/rec/t-night.mp4" data-start="2.1" data-duration="1.3" data-media-start="1.0" muted playsinline></video></div></div>
+    <div id="s2" class="shot"><div class="zoom" id="z2"><video id="v2" class="clip" src="assets/rec/t-step.mp4" data-start="3.4" data-duration="1.1" data-media-start="1.2" muted playsinline></video></div></div>
+    <div id="s3" class="shot"><div class="zoom" id="z3"><video id="v3" class="clip" src="assets/rec/t-detour.mp4" data-start="4.5" data-duration="1.55" data-media-start="0.8" muted playsinline></video></div></div>
+    <div id="s4" class="shot"><div class="zoom" id="z4"><video id="v4" class="clip" src="assets/rec/t-crowd.mp4" data-start="6.05" data-duration="0.8" data-media-start="1.2" muted playsinline></video></div></div>
+    <div id="s5" class="shot"><div class="zoom" id="z5"><video id="v5" class="clip" src="assets/rec/t-rank.mp4" data-start="6.85" data-duration="3.55" data-media-start="0.3" muted playsinline></video></div></div>
+    <div id="lab1" class="label clip" data-start="2.1" data-duration="1.3"><div class="in">Safe routes at night</div></div>
+    <div id="lab2" class="label clip" data-start="3.4" data-duration="1.1"><div class="in">Step-free trips</div></div>
+    <div id="lab3" class="label clip" data-start="4.5" data-duration="1.55"><div class="in">Detours for traffic police</div></div>
+    <div id="lab4" class="label clip" data-start="6.05" data-duration="0.8"><div class="in">Crowding</div></div>
+    <div id="lab5" class="label clip" data-start="6.85" data-duration="3.55"><div class="in">Links most worth strengthening</div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo('#head', { opacity: 0, filter: 'blur(10px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.25, ease: 'power4.out' }, 0.4);
+    tl.to('#head', { scale: 3, opacity: 0, filter: 'blur(14px)', duration: 0.35, ease: 'power3.in' }, 1.8);
+    // Each shot lands a little large and settles, framed on what it shows (recording is 1920 wide here).
+    [['#z1', 2.1, 1.25, -120, -30], ['#z2', 3.4, 1.25, -60, -40], ['#z3', 4.5, 1.3, -900, -300], ['#z4', 6.05, 1.15, -200, -60], ['#z5', 6.85, 1.35, -760, -220]].forEach(([s, t, sc, x, y]) => {
+      tl.fromTo(s, { scale: sc * 1.06, x: x * 1.06, y: y * 1.06 }, { scale: sc, x, y, duration: 0.35, ease: 'expo.out' }, t);
+    });
+    ['#lab1', '#lab2', '#lab3', '#lab4', '#lab5'].forEach((id, i) => tl.fromTo(id + ' .in', { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.25, ease: 'expo.out' }, [2.2, 3.5, 4.6, 6.1, 6.95][i]));
+    tl.to('#s5 .zoom', { scale: 1.6, x: -1300, y: -230, duration: 1.2, ease: 'power2.inOut' }, 8.4);
+    window.__timelines['toolkit'] = tl;
+  </script>
+</template>

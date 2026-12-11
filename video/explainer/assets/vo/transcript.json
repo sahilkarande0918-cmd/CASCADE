@@ -1,0 +1,1454 @@
+[
+  {
+    "id": "w0",
+    "text": "When",
+    "start": 1.6,
+    "end": 2.08
+  },
+  {
+    "id": "w1",
+    "text": "a",
+    "start": 2.08,
+    "end": 2.24
+  },
+  {
+    "id": "w2",
+    "text": "city",
+    "start": 2.24,
+    "end": 2.64
+  },
+  {
+    "id": "w3",
+    "text": "floods,",
+    "start": 2.64,
+    "end": 3.28
+  },
+  {
+    "id": "w4",
+    "text": "the",
+    "start": 3.28,
+    "end": 3.44
+  },
+  {
+    "id": "w5",
+    "text": "water",
+    "start": 3.44,
+    "end": 3.76
+  },
+  {
+    "id": "w6",
+    "text": "is",
+    "start": 3.76,
+    "end": 3.92
+  },
+  {
+    "id": "w7",
+    "text": "only",
+    "start": 3.92,
+    "end": 4.16
+  },
+  {
+    "id": "w8",
+    "text": "half",
+    "start": 4.16,
+    "end": 4.48
+  },
+  {
+    "id": "w9",
+    "text": "the",
+    "start": 4.48,
+    "end": 4.72
+  },
+  {
+    "id": "w10",
+    "text": "problem.",
+    "start": 4.72,
+    "end": 5.44
+  },
+  {
+    "id": "w11",
+    "text": "The",
+    "start": 5.44,
+    "end": 5.68
+  },
+  {
+    "id": "w12",
+    "text": "other",
+    "start": 5.68,
+    "end": 6
+  },
+  {
+    "id": "w13",
+    "text": "half",
+    "start": 6,
+    "end": 6.32
+  },
+  {
+    "id": "w14",
+    "text": "is",
+    "start": 6.32,
+    "end": 6.48
+  },
+  {
+    "id": "w15",
+    "text": "the",
+    "start": 6.48,
+    "end": 6.56
+  },
+  {
+    "id": "w16",
+    "text": "road",
+    "start": 6.56,
+    "end": 6.88
+  },
+  {
+    "id": "w17",
+    "text": "that",
+    "start": 6.88,
+    "end": 7.04
+  },
+  {
+    "id": "w18",
+    "text": "goes",
+    "start": 7.04,
+    "end": 7.28
+  },
+  {
+    "id": "w19",
+    "text": "under,",
+    "start": 7.28,
+    "end": 7.76
+  },
+  {
+    "id": "w20",
+    "text": "the",
+    "start": 7.76,
+    "end": 7.92
+  },
+  {
+    "id": "w21",
+    "text": "bridge",
+    "start": 7.92,
+    "end": 8.24
+  },
+  {
+    "id": "w22",
+    "text": "that",
+    "start": 8.24,
+    "end": 8.4
+  },
+  {
+    "id": "w23",
+    "text": "closes,",
+    "start": 8.4,
+    "end": 9.04
+  },
+  {
+    "id": "w24",
+    "text": "the",
+    "start": 9.04,
+    "end": 9.2
+  },
+  {
+    "id": "w25",
+    "text": "bus",
+    "start": 9.2,
+    "end": 9.52
+  },
+  {
+    "id": "w26",
+    "text": "that",
+    "start": 9.52,
+    "end": 9.76
+  },
+  {
+    "id": "w27",
+    "text": "stops.",
+    "start": 9.76,
+    "end": 10.72
+  },
+  {
+    "id": "w28",
+    "text": "One",
+    "start": 10.72,
+    "end": 11.12
+  },
+  {
+    "id": "w29",
+    "text": "closed",
+    "start": 11.12,
+    "end": 11.6
+  },
+  {
+    "id": "w30",
+    "text": "bridge",
+    "start": 11.6,
+    "end": 12.08
+  },
+  {
+    "id": "w31",
+    "text": "leave",
+    "start": 12.08,
+    "end": 12.32
+  },
+  {
+    "id": "w32",
+    "text": "a",
+    "start": 12.32,
+    "end": 12.4
+  },
+  {
+    "id": "w33",
+    "text": "whole",
+    "start": 12.4,
+    "end": 12.64
+  },
+  {
+    "id": "w34",
+    "text": "neighborhood",
+    "start": 12.64,
+    "end": 13.2
+  },
+  {
+    "id": "w35",
+    "text": "with",
+    "start": 13.2,
+    "end": 13.36
+  },
+  {
+    "id": "w36",
+    "text": "no",
+    "start": 13.36,
+    "end": 13.52
+  },
+  {
+    "id": "w37",
+    "text": "way",
+    "start": 13.52,
+    "end": 13.68
+  },
+  {
+    "id": "w38",
+    "text": "to",
+    "start": 13.68,
+    "end": 13.84
+  },
+  {
+    "id": "w39",
+    "text": "reach",
+    "start": 13.84,
+    "end": 14.08
+  },
+  {
+    "id": "w40",
+    "text": "a",
+    "start": 14.08,
+    "end": 14.16
+  },
+  {
+    "id": "w41",
+    "text": "hospital.",
+    "start": 14.16,
+    "end": 16.56
+  },
+  {
+    "id": "w42",
+    "text": "In",
+    "start": 16.56,
+    "end": 16.88
+  },
+  {
+    "id": "w43",
+    "text": "2015,",
+    "start": 16.88,
+    "end": 18
+  },
+  {
+    "id": "w44",
+    "text": "the",
+    "start": 18,
+    "end": 18.16
+  },
+  {
+    "id": "w45",
+    "text": "Adya",
+    "start": 18.16,
+    "end": 18.88
+  },
+  {
+    "id": "w46",
+    "text": "River",
+    "start": 18.88,
+    "end": 19.12
+  },
+  {
+    "id": "w47",
+    "text": "rose",
+    "start": 19.12,
+    "end": 19.28
+  },
+  {
+    "id": "w48",
+    "text": "in",
+    "start": 19.28,
+    "end": 19.36
+  },
+  {
+    "id": "w49",
+    "text": "Chennai,",
+    "start": 19.36,
+    "end": 20
+  },
+  {
+    "id": "w50",
+    "text": "and",
+    "start": 20,
+    "end": 20.08
+  },
+  {
+    "id": "w51",
+    "text": "the",
+    "start": 20.08,
+    "end": 20.16
+  },
+  {
+    "id": "w52",
+    "text": "Sadapit",
+    "start": 20.16,
+    "end": 21.04
+  },
+  {
+    "id": "w53",
+    "text": "Bridge",
+    "start": 21.04,
+    "end": 21.28
+  },
+  {
+    "id": "w54",
+    "text": "flooded,",
+    "start": 21.28,
+    "end": 21.84
+  },
+  {
+    "id": "w55",
+    "text": "cutting",
+    "start": 21.84,
+    "end": 22.16
+  },
+  {
+    "id": "w56",
+    "text": "off",
+    "start": 22.16,
+    "end": 22.32
+  },
+  {
+    "id": "w57",
+    "text": "whole",
+    "start": 22.32,
+    "end": 22.56
+  },
+  {
+    "id": "w58",
+    "text": "parts",
+    "start": 22.56,
+    "end": 22.88
+  },
+  {
+    "id": "w59",
+    "text": "of",
+    "start": 22.88,
+    "end": 22.96
+  },
+  {
+    "id": "w60",
+    "text": "the",
+    "start": 22.96,
+    "end": 23.2
+  },
+  {
+    "id": "w61",
+    "text": "city.",
+    "start": 23.2,
+    "end": 25.84
+  },
+  {
+    "id": "w62",
+    "text": "We",
+    "start": 26.16,
+    "end": 26.4
+  },
+  {
+    "id": "w63",
+    "text": "built",
+    "start": 26.4,
+    "end": 26.88
+  },
+  {
+    "id": "w64",
+    "text": "Cascade",
+    "start": 26.88,
+    "end": 27.52
+  },
+  {
+    "id": "w65",
+    "text": "to",
+    "start": 27.52,
+    "end": 27.6
+  },
+  {
+    "id": "w66",
+    "text": "see",
+    "start": 27.6,
+    "end": 27.76
+  },
+  {
+    "id": "w67",
+    "text": "that",
+    "start": 27.76,
+    "end": 28
+  },
+  {
+    "id": "w68",
+    "text": "coming,",
+    "start": 28,
+    "end": 28.4
+  },
+  {
+    "id": "w69",
+    "text": "and",
+    "start": 28.4,
+    "end": 28.56
+  },
+  {
+    "id": "w70",
+    "text": "to",
+    "start": 28.56,
+    "end": 28.72
+  },
+  {
+    "id": "w71",
+    "text": "fix",
+    "start": 28.72,
+    "end": 29.28
+  },
+  {
+    "id": "w72",
+    "text": "it.",
+    "start": 29.28,
+    "end": 31.52
+  },
+  {
+    "id": "w73",
+    "text": "Pick",
+    "start": 31.52,
+    "end": 31.92
+  },
+  {
+    "id": "w74",
+    "text": "a",
+    "start": 31.92,
+    "end": 32.08
+  },
+  {
+    "id": "w75",
+    "text": "real",
+    "start": 32.08,
+    "end": 32.4
+  },
+  {
+    "id": "w76",
+    "text": "city.",
+    "start": 32.4,
+    "end": 32.96
+  },
+  {
+    "id": "w77",
+    "text": "Then",
+    "start": 32.96,
+    "end": 33.2
+  },
+  {
+    "id": "w78",
+    "text": "pick",
+    "start": 33.2,
+    "end": 33.44
+  },
+  {
+    "id": "w79",
+    "text": "what",
+    "start": 33.44,
+    "end": 33.68
+  },
+  {
+    "id": "w80",
+    "text": "goes",
+    "start": 33.68,
+    "end": 33.92
+  },
+  {
+    "id": "w81",
+    "text": "wrong.",
+    "start": 33.92,
+    "end": 34.4
+  },
+  {
+    "id": "w82",
+    "text": "A",
+    "start": 34.4,
+    "end": 34.48
+  },
+  {
+    "id": "w83",
+    "text": "river",
+    "start": 34.48,
+    "end": 34.8
+  },
+  {
+    "id": "w84",
+    "text": "flood,",
+    "start": 34.8,
+    "end": 35.28
+  },
+  {
+    "id": "w85",
+    "text": "a",
+    "start": 35.28,
+    "end": 35.36
+  },
+  {
+    "id": "w86",
+    "text": "cloud",
+    "start": 35.36,
+    "end": 35.76
+  },
+  {
+    "id": "w87",
+    "text": "burst,",
+    "start": 35.76,
+    "end": 36.32
+  },
+  {
+    "id": "w88",
+    "text": "an",
+    "start": 36.32,
+    "end": 36.48
+  },
+  {
+    "id": "w89",
+    "text": "earthquake,",
+    "start": 36.48,
+    "end": 37.2
+  },
+  {
+    "id": "w90",
+    "text": "failed",
+    "start": 37.2,
+    "end": 37.68
+  },
+  {
+    "id": "w91",
+    "text": "bridges",
+    "start": 37.68,
+    "end": 38
+  },
+  {
+    "id": "w92",
+    "text": "and",
+    "start": 38.08,
+    "end": 38.24
+  },
+  {
+    "id": "w93",
+    "text": "trains.",
+    "start": 38.24,
+    "end": 40.24
+  },
+  {
+    "id": "w94",
+    "text": "Cascade",
+    "start": 40.56,
+    "end": 41.36
+  },
+  {
+    "id": "w95",
+    "text": "reads",
+    "start": 41.36,
+    "end": 41.68
+  },
+  {
+    "id": "w96",
+    "text": "the",
+    "start": 41.68,
+    "end": 41.76
+  },
+  {
+    "id": "w97",
+    "text": "city",
+    "start": 41.76,
+    "end": 42
+  },
+  {
+    "id": "w98",
+    "text": "from",
+    "start": 42,
+    "end": 42.16
+  },
+  {
+    "id": "w99",
+    "text": "open",
+    "start": 42.16,
+    "end": 42.48
+  },
+  {
+    "id": "w100",
+    "text": "data.",
+    "start": 42.48,
+    "end": 43.12
+  },
+  {
+    "id": "w101",
+    "text": "Every",
+    "start": 43.12,
+    "end": 43.44
+  },
+  {
+    "id": "w102",
+    "text": "road,",
+    "start": 43.44,
+    "end": 44
+  },
+  {
+    "id": "w103",
+    "text": "bridge,",
+    "start": 44,
+    "end": 44.56
+  },
+  {
+    "id": "w104",
+    "text": "bus,",
+    "start": 44.56,
+    "end": 44.88
+  },
+  {
+    "id": "w105",
+    "text": "and",
+    "start": 44.88,
+    "end": 45.04
+  },
+  {
+    "id": "w106",
+    "text": "metro",
+    "start": 45.04,
+    "end": 45.44
+  },
+  {
+    "id": "w107",
+    "text": "line,",
+    "start": 45.44,
+    "end": 45.76
+  },
+  {
+    "id": "w108",
+    "text": "every",
+    "start": 45.92,
+    "end": 46.16
+  },
+  {
+    "id": "w109",
+    "text": "hospital,",
+    "start": 46.16,
+    "end": 46.8
+  },
+  {
+    "id": "w110",
+    "text": "school,",
+    "start": 46.8,
+    "end": 47.2
+  },
+  {
+    "id": "w111",
+    "text": "and",
+    "start": 47.2,
+    "end": 47.44
+  },
+  {
+    "id": "w112",
+    "text": "market.",
+    "start": 47.44,
+    "end": 49.52
+  },
+  {
+    "id": "w113",
+    "text": "Then",
+    "start": 49.76,
+    "end": 50.08
+  },
+  {
+    "id": "w114",
+    "text": "it",
+    "start": 50.08,
+    "end": 50.32
+  },
+  {
+    "id": "w115",
+    "text": "plays",
+    "start": 50.32,
+    "end": 50.64
+  },
+  {
+    "id": "w116",
+    "text": "out",
+    "start": 50.64,
+    "end": 50.88
+  },
+  {
+    "id": "w117",
+    "text": "the",
+    "start": 50.88,
+    "end": 50.96
+  },
+  {
+    "id": "w118",
+    "text": "next",
+    "start": 50.96,
+    "end": 51.2
+  },
+  {
+    "id": "w119",
+    "text": "72",
+    "start": 51.2,
+    "end": 51.84
+  },
+  {
+    "id": "w120",
+    "text": "hours,",
+    "start": 51.84,
+    "end": 52.32
+  },
+  {
+    "id": "w121",
+    "text": "hour",
+    "start": 52.32,
+    "end": 52.72
+  },
+  {
+    "id": "w122",
+    "text": "by",
+    "start": 52.72,
+    "end": 52.96
+  },
+  {
+    "id": "w123",
+    "text": "hour,",
+    "start": 52.96,
+    "end": 53.36
+  },
+  {
+    "id": "w124",
+    "text": "and",
+    "start": 53.36,
+    "end": 53.52
+  },
+  {
+    "id": "w125",
+    "text": "shows",
+    "start": 53.52,
+    "end": 53.84
+  },
+  {
+    "id": "w126",
+    "text": "who",
+    "start": 53.84,
+    "end": 54.08
+  },
+  {
+    "id": "w127",
+    "text": "gets",
+    "start": 54.08,
+    "end": 54.32
+  },
+  {
+    "id": "w128",
+    "text": "cut",
+    "start": 54.32,
+    "end": 54.56
+  },
+  {
+    "id": "w129",
+    "text": "off",
+    "start": 54.56,
+    "end": 54.8
+  },
+  {
+    "id": "w130",
+    "text": "and",
+    "start": 54.88,
+    "end": 55.12
+  },
+  {
+    "id": "w131",
+    "text": "when.",
+    "start": 55.12,
+    "end": 55.52
+  },
+  {
+    "id": "w132",
+    "text": "In",
+    "start": 57.65,
+    "end": 57.97
+  },
+  {
+    "id": "w133",
+    "text": "this",
+    "start": 57.97,
+    "end": 58.29
+  },
+  {
+    "id": "w134",
+    "text": "flood,",
+    "start": 58.29,
+    "end": 58.85
+  },
+  {
+    "id": "w135",
+    "text": "15",
+    "start": 58.85,
+    "end": 59.25
+  },
+  {
+    "id": "w136",
+    "text": "neighborhoods",
+    "start": 59.33,
+    "end": 59.89
+  },
+  {
+    "id": "w137",
+    "text": "lose",
+    "start": 59.89,
+    "end": 60.13
+  },
+  {
+    "id": "w138",
+    "text": "their",
+    "start": 60.13,
+    "end": 60.21
+  },
+  {
+    "id": "w139",
+    "text": "last",
+    "start": 60.21,
+    "end": 60.45
+  },
+  {
+    "id": "w140",
+    "text": "road",
+    "start": 60.45,
+    "end": 60.69
+  },
+  {
+    "id": "w141",
+    "text": "to",
+    "start": 60.69,
+    "end": 60.85
+  },
+  {
+    "id": "w142",
+    "text": "a",
+    "start": 60.85,
+    "end": 60.93
+  },
+  {
+    "id": "w143",
+    "text": "hospital.",
+    "start": 60.93,
+    "end": 61.65
+  },
+  {
+    "id": "w144",
+    "text": "350,000",
+    "start": 61.65,
+    "end": 63.09
+  },
+  {
+    "id": "w145",
+    "text": "people.",
+    "start": 63.09,
+    "end": 65.89
+  },
+  {
+    "id": "w146",
+    "text": "Now",
+    "start": 65.89,
+    "end": 66.21
+  },
+  {
+    "id": "w147",
+    "text": "tell",
+    "start": 66.29,
+    "end": 66.53
+  },
+  {
+    "id": "w148",
+    "text": "it",
+    "start": 66.53,
+    "end": 66.69
+  },
+  {
+    "id": "w149",
+    "text": "how",
+    "start": 66.69,
+    "end": 66.85
+  },
+  {
+    "id": "w150",
+    "text": "many",
+    "start": 66.85,
+    "end": 67.09
+  },
+  {
+    "id": "w151",
+    "text": "repair",
+    "start": 67.09,
+    "end": 67.41
+  },
+  {
+    "id": "w152",
+    "text": "crews",
+    "start": 67.41,
+    "end": 67.81
+  },
+  {
+    "id": "w153",
+    "text": "you",
+    "start": 67.81,
+    "end": 67.89
+  },
+  {
+    "id": "w154",
+    "text": "have.",
+    "start": 67.89,
+    "end": 68.21
+  },
+  {
+    "id": "w155",
+    "text": "It",
+    "start": 68.21,
+    "end": 68.37
+  },
+  {
+    "id": "w156",
+    "text": "tries",
+    "start": 68.37,
+    "end": 68.69
+  },
+  {
+    "id": "w157",
+    "text": "every",
+    "start": 68.69,
+    "end": 68.93
+  },
+  {
+    "id": "w158",
+    "text": "fix",
+    "start": 68.93,
+    "end": 69.25
+  },
+  {
+    "id": "w159",
+    "text": "it",
+    "start": 69.33,
+    "end": 69.49
+  },
+  {
+    "id": "w160",
+    "text": "knows,",
+    "start": 69.49,
+    "end": 69.89
+  },
+  {
+    "id": "w161",
+    "text": "clear",
+    "start": 69.89,
+    "end": 70.21
+  },
+  {
+    "id": "w162",
+    "text": "a",
+    "start": 70.21,
+    "end": 70.29
+  },
+  {
+    "id": "w163",
+    "text": "road,",
+    "start": 70.29,
+    "end": 70.61
+  },
+  {
+    "id": "w164",
+    "text": "pump",
+    "start": 70.61,
+    "end": 70.93
+  },
+  {
+    "id": "w165",
+    "text": "it",
+    "start": 70.93,
+    "end": 71.09
+  },
+  {
+    "id": "w166",
+    "text": "dry,",
+    "start": 71.09,
+    "end": 71.57
+  },
+  {
+    "id": "w167",
+    "text": "a",
+    "start": 71.57,
+    "end": 71.65
+  },
+  {
+    "id": "w168",
+    "text": "temporary",
+    "start": 71.65,
+    "end": 72.13
+  },
+  {
+    "id": "w169",
+    "text": "bridge,",
+    "start": 72.13,
+    "end": 72.61
+  },
+  {
+    "id": "w170",
+    "text": "a",
+    "start": 72.61,
+    "end": 72.69
+  },
+  {
+    "id": "w171",
+    "text": "replacement",
+    "start": 72.69,
+    "end": 73.25
+  },
+  {
+    "id": "w172",
+    "text": "bus,",
+    "start": 73.25,
+    "end": 73.57
+  },
+  {
+    "id": "w173",
+    "text": "a",
+    "start": 73.73,
+    "end": 73.81
+  },
+  {
+    "id": "w174",
+    "text": "medical",
+    "start": 73.81,
+    "end": 74.21
+  },
+  {
+    "id": "w175",
+    "text": "camp,",
+    "start": 74.21,
+    "end": 74.61
+  },
+  {
+    "id": "w176",
+    "text": "and",
+    "start": 74.61,
+    "end": 74.77
+  },
+  {
+    "id": "w177",
+    "text": "it",
+    "start": 74.77,
+    "end": 74.93
+  },
+  {
+    "id": "w178",
+    "text": "picks",
+    "start": 74.93,
+    "end": 75.25
+  },
+  {
+    "id": "w179",
+    "text": "what",
+    "start": 75.25,
+    "end": 75.41
+  },
+  {
+    "id": "w180",
+    "text": "reach",
+    "start": 75.41,
+    "end": 75.81
+  },
+  {
+    "id": "w181",
+    "text": "the",
+    "start": 75.81,
+    "end": 75.97
+  },
+  {
+    "id": "w182",
+    "text": "most",
+    "start": 75.97,
+    "end": 76.29
+  },
+  {
+    "id": "w183",
+    "text": "people.",
+    "start": 76.29,
+    "end": 78.93
+  },
+  {
+    "id": "w184",
+    "text": "With",
+    "start": 78.93,
+    "end": 79.33
+  },
+  {
+    "id": "w185",
+    "text": "five",
+    "start": 79.33,
+    "end": 79.73
+  },
+  {
+    "id": "w186",
+    "text": "crews,",
+    "start": 79.73,
+    "end": 80.37
+  },
+  {
+    "id": "w187",
+    "text": "350,000",
+    "start": 80.37,
+    "end": 81.81
+  },
+  {
+    "id": "w188",
+    "text": "becomes",
+    "start": 81.81,
+    "end": 82.21
+  },
+  {
+    "id": "w189",
+    "text": "180,000.",
+    "start": 82.21,
+    "end": 86.37
+  },
+  {
+    "id": "w190",
+    "text": "Planners",
+    "start": 86.37,
+    "end": 87.09
+  },
+  {
+    "id": "w191",
+    "text": "get",
+    "start": 87.09,
+    "end": 87.25
+  },
+  {
+    "id": "w192",
+    "text": "the",
+    "start": 87.25,
+    "end": 87.33
+  },
+  {
+    "id": "w193",
+    "text": "full",
+    "start": 87.33,
+    "end": 87.57
+  },
+  {
+    "id": "w194",
+    "text": "toolkit,",
+    "start": 87.57,
+    "end": 88.29
+  },
+  {
+    "id": "w195",
+    "text": "safe",
+    "start": 88.29,
+    "end": 88.61
+  },
+  {
+    "id": "w196",
+    "text": "routes",
+    "start": 88.61,
+    "end": 89.01
+  },
+  {
+    "id": "w197",
+    "text": "at",
+    "start": 89.01,
+    "end": 89.09
+  },
+  {
+    "id": "w198",
+    "text": "night,",
+    "start": 89.09,
+    "end": 89.49
+  },
+  {
+    "id": "w199",
+    "text": "step-free",
+    "start": 89.49,
+    "end": 90.21
+  },
+  {
+    "id": "w200",
+    "text": "trips,",
+    "start": 90.21,
+    "end": 90.61
+  },
+  {
+    "id": "w201",
+    "text": "detours",
+    "start": 90.61,
+    "end": 91.09
+  },
+  {
+    "id": "w202",
+    "text": "for",
+    "start": 91.09,
+    "end": 91.25
+  },
+  {
+    "id": "w203",
+    "text": "traffic",
+    "start": 91.25,
+    "end": 91.57
+  },
+  {
+    "id": "w204",
+    "text": "police,",
+    "start": 91.57,
+    "end": 92.13
+  },
+  {
+    "id": "w205",
+    "text": "crowding,",
+    "start": 92.13,
+    "end": 92.69
+  },
+  {
+    "id": "w206",
+    "text": "and",
+    "start": 92.69,
+    "end": 92.85
+  },
+  {
+    "id": "w207",
+    "text": "the",
+    "start": 92.85,
+    "end": 92.93
+  },
+  {
+    "id": "w208",
+    "text": "links",
+    "start": 92.93,
+    "end": 93.25
+  },
+  {
+    "id": "w209",
+    "text": "most",
+    "start": 93.41,
+    "end": 93.57
+  },
+  {
+    "id": "w210",
+    "text": "worth",
+    "start": 93.57,
+    "end": 93.97
+  },
+  {
+    "id": "w211",
+    "text": "strengthening.",
+    "start": 93.97,
+    "end": 96.61
+  },
+  {
+    "id": "w212",
+    "text": "It",
+    "start": 96.93,
+    "end": 97.17
+  },
+  {
+    "id": "w213",
+    "text": "runs",
+    "start": 97.17,
+    "end": 97.49
+  },
+  {
+    "id": "w214",
+    "text": "in",
+    "start": 97.49,
+    "end": 97.65
+  },
+  {
+    "id": "w215",
+    "text": "the",
+    "start": 97.65,
+    "end": 97.81
+  },
+  {
+    "id": "w216",
+    "text": "browser,",
+    "start": 97.81,
+    "end": 98.53
+  },
+  {
+    "id": "w217",
+    "text": "works",
+    "start": 98.53,
+    "end": 98.77
+  },
+  {
+    "id": "w218",
+    "text": "offline",
+    "start": 98.77,
+    "end": 99.25
+  },
+  {
+    "id": "w219",
+    "text": "for",
+    "start": 99.25,
+    "end": 99.41
+  },
+  {
+    "id": "w220",
+    "text": "crews",
+    "start": 99.41,
+    "end": 99.73
+  },
+  {
+    "id": "w221",
+    "text": "in",
+    "start": 99.73,
+    "end": 99.89
+  },
+  {
+    "id": "w222",
+    "text": "the",
+    "start": 99.89,
+    "end": 99.97
+  },
+  {
+    "id": "w223",
+    "text": "field,",
+    "start": 99.97,
+    "end": 100.37
+  },
+  {
+    "id": "w224",
+    "text": "and",
+    "start": 100.37,
+    "end": 100.53
+  },
+  {
+    "id": "w225",
+    "text": "we",
+    "start": 100.53,
+    "end": 100.69
+  },
+  {
+    "id": "w226",
+    "text": "check",
+    "start": 100.69,
+    "end": 100.93
+  },
+  {
+    "id": "w227",
+    "text": "it",
+    "start": 100.93,
+    "end": 101.09
+  },
+  {
+    "id": "w228",
+    "text": "against",
+    "start": 101.09,
+    "end": 101.33
+  },
+  {
+    "id": "w229",
+    "text": "real",
+    "start": 101.33,
+    "end": 101.57
+  },
+  {
+    "id": "w230",
+    "text": "floods,",
+    "start": 101.57,
+    "end": 101.97
+  },
+  {
+    "id": "w231",
+    "text": "misses",
+    "start": 102.13,
+    "end": 102.61
+  },
+  {
+    "id": "w232",
+    "text": "included.",
+    "start": 102.61,
+    "end": 106.13
+  },
+  {
+    "id": "w233",
+    "text": "Cascade.",
+    "start": 106.45,
+    "end": 107.49
+  },
+  {
+    "id": "w234",
+    "text": "Keep",
+    "start": 107.49,
+    "end": 107.81
+  },
+  {
+    "id": "w235",
+    "text": "the",
+    "start": 107.81,
+    "end": 107.89
+  },
+  {
+    "id": "w236",
+    "text": "city",
+    "start": 107.89,
+    "end": 108.21
+  },
+  {
+    "id": "w237",
+    "text": "moving,",
+    "start": 108.21,
+    "end": 108.69
+  },
+  {
+    "id": "w238",
+    "text": "even",
+    "start": 108.69,
+    "end": 108.93
+  },
+  {
+    "id": "w239",
+    "text": "when",
+    "start": 108.93,
+    "end": 109.09
+  },
+  {
+    "id": "w240",
+    "text": "it",
+    "start": 109.09,
+    "end": 109.33
+  },
+  {
+    "id": "w241",
+    "text": "breaks.",
+    "start": 109.33,
+    "end": 110.29
+  }
+]

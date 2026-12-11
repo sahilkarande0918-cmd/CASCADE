@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { btn, btnGhost, btnPrimary, Card } from '@/components/dashboard/Panels';
 import type { CityData } from '@/lib/engine/types';
@@ -183,7 +184,10 @@ export function Guide({ onClose }: { onClose: () => void }) {
           ))}
         </ol>
         <p className="mt-4 text-[13px] text-muted">Everything shown is a simulation built from open map data. Switch on Expert tools for the full set: trip planning, critical links, detours, crowding and more.</p>
-        <button className={`${btnPrimary} mt-5 w-full`} onClick={onClose} autoFocus>Start</button>
+        <div className="mt-5 flex gap-2">
+          <Link href="/#explainer" className={`${btnGhost} flex-1`}>Watch the 2-minute video</Link>
+          <button className={`${btnPrimary} flex-1`} onClick={onClose} autoFocus>Start</button>
+        </div>
       </div>
     </div>
   );

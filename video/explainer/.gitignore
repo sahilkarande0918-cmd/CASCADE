@@ -1,0 +1,16 @@
+# Regenerable or heavy: raw downloads, recorded frames, encoded clips, renders, tool state.
+/assets/rec/*.webm
+/assets/rec/*.json
+/assets/clips/
+/assets/*.webm
+/assets/*-poster.jpg
+/assets/sky.mp4
+/renders/
+/.hyperframes/
+/node_modules/
+/assets/speakers/
+/assets/demo/
+/assets/footage/
+/assets/rec/
+/assets/data/saidapet-osm.json
+/assets/vo/narration.wav

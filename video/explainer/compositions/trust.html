@@ -1,0 +1,37 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #FFF4E8; font-family: 'Stack Sans Text', sans-serif; color: #1A0A22; }
+    .col { position: absolute; top: 230px; width: 520px; text-align: center; }
+    .col h3 { font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 50px; letter-spacing: -0.02em; margin-top: 34px; }
+    .col p { font-size: 28px; color: rgba(26,10,34,0.65); margin-top: 8px; }
+    .browser { margin: 0 auto; width: 420px; height: 270px; border-radius: 18px; border: 3px solid #1A0A22; position: relative; overflow: hidden; background: #FFD3AE; }
+    .browser .bar { height: 44px; background: #1A0A22; color: #FFF4E8; font-size: 28px; line-height: 44px; padding-left: 18px; text-align: left; }
+    .browser .map { position: absolute; left: 20px; right: 20px; top: 64px; bottom: 20px; border-radius: 10px; background: repeating-linear-gradient(45deg, rgba(26,10,34,0.08) 0 6px, transparent 6px 22px), #FFF4E8; }
+    .phone { margin: 0 auto; width: 170px; height: 300px; border-radius: 30px; border: 3px solid #1A0A22; position: relative; background: #FFF4E8; overflow: hidden; }
+    .phone .pill { position: absolute; left: 14px; right: 14px; top: 120px; background: #FFB020; border-radius: 999px; font-size: 28px; padding: 8px 6px; }
+    .cards { margin: 0 auto; width: 460px; height: 300px; position: relative; }
+    .card { position: absolute; width: 230px; height: 150px; border-radius: 16px; background: #1A0A22; color: #FFF4E8; padding: 18px; text-align: left; font-size: 28px; }
+    .card b { display: block; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 40px; }
+    #stamp { position: absolute; left: 230px; top: 170px; border: 3px solid #FF4B2B; color: #FF4B2B; border-radius: 10px; padding: 6px 14px; font-size: 28px; font-weight: 500; transform: rotate(-8deg); background: #FFF4E8; }
+  </style>
+  <div id="root" data-composition-id="trust" data-width="1920" data-height="1080">
+    <div class="col" id="c1" style="left:110px"><div class="browser"><div class="bar">cascade-jade-chi.vercel.app</div><div class="map"></div></div><h3>Runs in the browser</h3><p>No install, no account</p></div>
+    <div class="col" id="c2" style="left:700px"><div class="phone"><div class="pill">Offline: using saved city data</div></div><h3>Works offline</h3><p>For crews in the field</p></div>
+    <div class="col" id="c3" style="left:1290px"><div class="cards" data-layout-allow-overlap="">
+      <div class="card" id="d1" style="left:0;top:0"><b>Chennai</b>Dec 2015</div>
+      <div class="card" id="d2" style="left:115px;top:60px;background:#3B1450"><b>Pune</b>Sep 2019</div>
+      <div class="card" id="d3" style="left:230px;top:120px;background:#B83A7A"><b>Valencia</b>Oct 2024</div>
+      <div id="stamp">misses shown</div>
+    </div><h3>Checked against real floods</h3><p>Reported places, with sources</p></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Each claim arrives on its words: browser 0.8 s, offline 2.1 s, real floods 4.3 s, misses 5.7 s.
+    [['#c1', 0.7], ['#c2', 2.0], ['#c3', 4.2]].forEach(([s, t]) => tl.fromTo(s, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, t));
+    tl.fromTo('#c2 .pill', { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(1.7)' }, 2.5);
+    tl.fromTo(['#d1', '#d2', '#d3'], { y: -60, opacity: 0, rotation: -6 }, { y: 0, opacity: 1, rotation: 0, duration: 0.45, ease: 'back.out(1.4)', stagger: 0.14 }, 4.3);
+    tl.fromTo('#stamp', { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.25, ease: 'power4.out' }, 5.7);
+    tl.to(['#c1', '#c2', '#c3'], { opacity: 0, y: -30, filter: 'blur(8px)', duration: 0.3, stagger: 0.05, ease: 'power3.in' }, 9.1);
+    window.__timelines['trust'] = tl;
+  </script>
+</template>

@@ -1,0 +1,23 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #FFF4E8; font-family: 'Stack Sans Text', sans-serif; color: #1A0A22; }
+    #cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 520px; }
+    #rec { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    #hour { position: absolute; left: 90px; bottom: 150px; background: rgba(26,10,34,0.9); color: #FFF4E8; border-radius: 28px; padding: 22px 34px; text-align: right; }
+    #hour small { display: block; font-size: 28px; color: rgba(255,244,232,0.7); letter-spacing: 0.06em; text-transform: uppercase; }
+    #hour b { font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 110px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  </style>
+  <div id="root" data-composition-id="play" data-width="1920" data-height="1080">
+    <div id="cam"><video id="rec" class="clip" src="assets/rec/play.mp4" data-start="0" data-duration="7.8" data-playback-rate="1.8" muted playsinline></video></div>
+    <div id="hour"><small>Simulated · hour</small><b id="hn">0</b></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // The site plays one hour every 0.18 s; at 1.8x that is one every 0.1 s, from 0.17 s into the clip.
+    const st = { h: 0 };
+    tl.to(st, { h: 72, duration: 7.2, ease: 'none', onUpdate: () => { document.getElementById('hn').textContent = String(Math.round(st.h)); } }, 0.17);
+    tl.fromTo('#cam', { scale: 1.0 }, { scale: 1.32, x: -170, y: 40, duration: 7.8, ease: 'power2.inOut' }, 0);
+    tl.fromTo('#hour', { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' }, 0.3);
+    window.__timelines['play'] = tl;
+  </script>
+</template>

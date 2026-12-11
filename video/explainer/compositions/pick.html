@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #FFF4E8; font-family: 'Stack Sans Text', sans-serif; color: #1A0A22; }
+    #cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    #frame { position: absolute; left: 200px; top: 110px; width: 1520px; height: 855px; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 120px -40px rgba(26,10,34,0.55); background: #FFF4E8; }
+    #frame video { position: absolute; left: 0; top: 0; width: 1520px; height: 855px; }
+    .ring { position: absolute; border: 4px solid #FF4B2B; border-radius: 18px; }
+    #step { position: absolute; left: 200px; top: 34px; font-size: 28px; letter-spacing: 0.06em; text-transform: uppercase; color: #B83A7A; }
+  </style>
+  <div id="root" data-composition-id="pick" data-width="1920" data-height="1080">
+    <div id="cam">
+      <div id="frame"><video id="rec" class="clip" src="assets/rec/pick.mp4" data-start="0.3" data-duration="8.9" muted playsinline></video>
+        <!-- card positions in the recording, scaled 0.95 into the frame -->
+        <div class="ring" id="r1" style="left:30px;top:296px;width:276px;height:76px"></div>
+        <div class="ring" id="r2" style="left:30px;top:388px;width:276px;height:80px"></div>
+        <div class="ring" id="r3" style="left:30px;top:478px;width:276px;height:80px"></div>
+        <div class="ring" id="r4" style="left:30px;top:566px;width:276px;height:80px"></div>
+      </div>
+    </div>
+    <div id="step">Step 1 · Pick what goes wrong</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo('#frame', { y: 60, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out' }, 0);
+    tl.fromTo('#step', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out' }, 0.3);
+    // Punch in on the cards as each is named, then back out.
+    tl.to('#cam', { scale: 2.0, x: -260, y: -520, duration: 0.7, ease: 'power3.inOut' }, 3.0);
+    [['#r1', 3.5], ['#r2', 4.4], ['#r3', 5.5], ['#r4', 6.2]].forEach(([s, t]) => {
+      tl.fromTo(s, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.18, ease: 'power3.out' }, t);
+      tl.to(s, { opacity: 0, duration: 0.15 }, t + 0.85);
+    });
+    tl.to('#cam', { scale: 1, x: 0, y: 0, duration: 0.7, ease: 'power3.inOut' }, 7.3);
+    tl.to('#frame', { scale: 1.2, opacity: 0, filter: 'blur(10px)', duration: 0.3, ease: 'power3.in' }, 8.9);
+    window.__timelines['pick'] = tl;
+  </script>
+</template>
