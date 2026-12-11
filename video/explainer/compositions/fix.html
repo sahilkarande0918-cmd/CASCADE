@@ -1,19 +1,20 @@
 <template>
   <style>
-    #root { position: absolute; inset: 0; overflow: hidden; background: #FFF4E8; font-family: 'Stack Sans Text', sans-serif; color: #1A0A22; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F4EFE6; font-family: 'Stack Sans Text', sans-serif; color: #1B1A17; }
     #cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
-    #frame { position: absolute; left: 200px; top: 150px; width: 1520px; height: 855px; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 120px -40px rgba(26,10,34,0.55); }
+    #frame { position: absolute; left: 200px; top: 170px; width: 1520px; height: 855px; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px -30px rgba(60,45,25,0.45); background: #FFFFFF; }
     #frame video { position: absolute; left: 0; top: 0; width: 1520px; height: 855px; }
-    #step { position: absolute; left: 200px; top: 34px; font-size: 28px; letter-spacing: 0.06em; text-transform: uppercase; color: #2EC4B6; }
-    #chips { position: absolute; left: 200px; right: 200px; top: 76px; display: flex; gap: 12px; }
-    .chip { border-radius: 999px; padding: 10px 22px; font-size: 28px; background: #1A0A22; color: #FFF4E8; white-space: nowrap; }
-    .chip i { font-style: normal; color: #2EC4B6; margin-right: 8px; }
+    #step { position: absolute; left: 200px; top: 40px; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 52px; letter-spacing: -0.02em; }
+    #step b { font-weight: 300; color: #1F8F87; }
+    #chips { position: absolute; left: 200px; right: 120px; top: 108px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .chip { border-radius: 999px; padding: 8px 22px; font-size: 30px; background: #1B1A17; color: #FFFFFF; white-space: nowrap; }
+    .chip i { font-style: normal; color: #7FD1C6; margin-right: 8px; }
   </style>
   <div id="root" data-composition-id="fix" data-width="1920" data-height="1080">
     <div id="cam">
-      <div id="frame"><video id="rec" class="clip" src="assets/rec/fix.mp4" data-start="1.0" data-duration="10.06" muted playsinline></video></div>
+      <div id="frame"><video id="rec" class="clip" src="assets/rec/fix.mp4" data-start="1.4" data-duration="10.06" muted playsinline></video></div>
     </div>
-    <div id="step">Step 3 · Find the best fix</div>
+    <div id="step">3 · Find <b>the best fix</b></div>
     <div id="chips">
       <div class="chip" id="k1"><i>●</i>Clear a road</div>
       <div class="chip" id="k2"><i>●</i>Pump it dry</div>
@@ -23,18 +24,18 @@
     </div>
   </div>
   <script>
-    const tl = gsap.timeline({ paused: true });
-    tl.fromTo('#frame', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'expo.out' }, 0.1);
-    tl.fromTo('#step', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out' }, 0.4);
-    // Push in on the "Fix it" card (right column of the recording) while crews are chosen and the plan comes back.
-    tl.to('#cam', { scale: 1.6, x: -1459, y: -662, duration: 0.8, ease: 'power3.inOut' }, 1.2);
-    // The fixes, as they are named.
-    [['#k1', 4.3], ['#k2', 5.0], ['#k3', 6.1], ['#k4', 7.1], ['#k5', 8.2]].forEach(([s, t]) =>
-      tl.fromTo(s, { opacity: 0, y: 16, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(1.5)' }, t));
-    // Back out to see the map change with the plan.
-    tl.to('#cam', { scale: 1, x: 0, y: 0, duration: 0.8, ease: 'power3.inOut' }, 8.9);
-    tl.to('#frame', { scale: 0.6, opacity: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power3.in' }, 12.2);
-    tl.to('#chips .chip', { opacity: 0, duration: 0.2, stagger: 0.03 }, 12.3);
-    window.__timelines['fix'] = tl;
+    (() => {
+      const at = window.__at('fix');
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#frame', { y: 80, scale: 0.94 }, { y: 0, scale: 1, duration: 0.6, ease: 'expo.out' }, 0);
+      tl.fromTo('#step', { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.35, ease: 'expo.out' }, 0.15);
+      // Push in on the "Fix it" card as crews are chosen and the plan comes back.
+      tl.to('#cam', { scale: 1.6, x: -1459, y: -700, duration: 0.7, ease: 'power3.inOut' }, at('l10', 'crews') - 0.6);
+      [['#k1', 'clear'], ['#k2', 'pump'], ['#k3', 'temporary'], ['#k4', 'replacement'], ['#k5', 'medical']].forEach(([s, w]) =>
+        tl.fromTo(s, { opacity: 0, y: 18, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(1.6)' }, at('l10', w) - 0.05));
+      tl.to('#cam', { scale: 1, x: 0, y: 0, duration: 0.7, ease: 'power3.inOut' }, at('l10', 'picks') - 0.3);
+      tl.to('#frame', { scale: 0.85, y: 40, duration: 1.2, ease: 'power2.in' }, 11.4);
+      window.__timelines['fix'] = tl;
+    })();
   </script>
 </template>

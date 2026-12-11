@@ -1,33 +1,34 @@
 <template>
   <style>
-    #root { position: absolute; inset: 0; overflow: hidden; background: #1A0A22; font-family: 'Stack Sans Text', sans-serif; color: #FFF4E8; }
-    #flood { position: absolute; inset: 0; background: #FFF4E8; }
-    .num { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 260px; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; line-height: 1; }
-    #a { top: 250px; color: #FF4B2B; }
-    #b { top: 250px; color: #2EC4B6; }
-    #k { position: absolute; left: 0; right: 0; top: 140px; text-align: center; font-size: 34px; }
-    #k b { font-weight: 500; }
-    #becomes { position: absolute; left: 0; right: 0; top: 560px; text-align: center; font-size: 36px; color: rgba(255,244,232,0.8); }
-    #foot { position: absolute; left: 0; right: 0; top: 700px; text-align: center; font-size: 28px; color: rgba(255,244,232,0.6); }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F4EFE6; font-family: 'Stack Sans Text', sans-serif; color: #1B1A17; }
+    .num { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 230px; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; line-height: 1; }
+    #a { top: 200px; }
+    #a span { position: relative; display: inline-block; }
+    #strike { position: absolute; left: -20px; right: -20px; top: 52%; height: 16px; background: #E8412C; transform-origin: 0 50%; }
+    #b { top: 470px; color: #1F8F87; }
+    #k { position: absolute; left: 0; right: 0; top: 110px; text-align: center; font-size: 44px; }
+    #becomes { position: absolute; left: 0; right: 0; top: 740px; text-align: center; font-size: 40px; }
+    #foot { position: absolute; left: 0; right: 0; top: 820px; text-align: center; font-size: 28px; color: rgba(27,26,23,0.55); }
   </style>
   <div id="root" data-composition-id="payoff" data-width="1920" data-height="1080">
-    <div id="k">With <b>five crews</b></div>
-    <div class="num" id="a">350,431</div>
+    <div id="k">With five crews</div>
+    <div class="num" id="a"><span>350,431<i id="strike"></i></span></div>
     <div class="num" id="b">180,000</div>
     <div id="becomes">people with no road to care</div>
     <div id="foot">Chennai river flood · hour 72 · simulated</div>
   </div>
   <script>
-    const tl = gsap.timeline({ paused: true });
-    tl.fromTo('#k', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.25, ease: 'power4.out' }, 0.5);
-    tl.fromTo('#a', { opacity: 0, scale: 1.15, filter: 'blur(10px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.3, ease: 'expo.out' }, 1.95);
-    tl.fromTo('#becomes', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 2.3);
-    // The old number rolls away upward and the new one rolls in, on "180,000".
-    tl.set('#b', { opacity: 0 }, 0);
-    tl.to('#a', { y: -120, opacity: 0, filter: 'blur(14px)', duration: 0.3, ease: 'power3.in' }, 3.55);
-    tl.fromTo('#b', { y: 120, opacity: 0, filter: 'blur(14px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.45, ease: 'expo.out' }, 3.8);
-    tl.fromTo('#foot', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 4.4);
-    tl.to(['#k', '#b', '#becomes', '#foot'], { opacity: 0, filter: 'blur(8px)', duration: 0.22, stagger: 0.03, ease: 'power3.in' }, 7.25);
-    window.__timelines['payoff'] = tl;
+    (() => {
+      const at = window.__at('payoff');
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#k', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: 'expo.out' }, 0.05);
+      tl.fromTo('#a', { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' }, at('l11', 'three') - 0.1);
+      tl.fromTo('#strike', { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: 'power3.out' }, at('l11', 'becomes'));
+      tl.to('#a', { opacity: 0.35, duration: 0.3 }, at('l11', 'becomes') + 0.3);
+      tl.fromTo('#b', { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.45, ease: 'expo.out' }, at('l11', 'one') + 0.6);
+      tl.fromTo('#becomes', { opacity: 0 }, { opacity: 1, duration: 0.3 }, at('l11', 'one') + 0.9);
+      tl.fromTo('#foot', { opacity: 0 }, { opacity: 1, duration: 0.3 }, at('l11', 'one') + 1.2);
+      window.__timelines['payoff'] = tl;
+    })();
   </script>
 </template>

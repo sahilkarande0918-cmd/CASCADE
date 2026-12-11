@@ -1,60 +1,56 @@
 <template>
   <style>
-    #root { position: absolute; inset: 0; overflow: hidden; background: #1A0A22; font-family: 'Stack Sans Text', sans-serif; color: #FFF4E8; }
-    #t1, #t2 { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; letter-spacing: -0.03em; }
-    #t1 { top: 170px; font-size: 96px; }
-    #t2 { top: 770px; font-size: 72px; }
-    #t2 b { font-weight: 300; color: #FF6B5B; }
-    .lbl { position: absolute; font-size: 28px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,244,232,0.75); }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F4EFE6; font-family: 'Stack Sans Text', sans-serif; color: #1B1A17; }
+    #t1 { position: absolute; left: 120px; top: 110px; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 104px; letter-spacing: -0.035em; }
+    #t2 { position: absolute; left: 120px; top: 830px; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 64px; letter-spacing: -0.02em; }
+    #t2 b { font-weight: 300; position: relative; display: inline-block; isolation: isolate; }
+    #t2 .hl { position: absolute; left: -6px; right: -6px; bottom: 4px; height: 18px; background: #E8412C; opacity: 0.85; z-index: -1; transform-origin: 0 50%; }
+    .lbl { position: absolute; font-size: 28px; color: rgba(27,26,23,0.65); }
   </style>
   <div id="root" data-composition-id="cut" data-width="1920" data-height="1080">
     <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;inset:0">
-      <!-- the river -->
-      <rect id="river" x="900" y="380" width="120" height="320" fill="#2EC4B6" opacity="0.28" />
-      <!-- the road, left bank and right bank -->
-      <line id="roadL" x1="260" y1="540" x2="900" y2="540" stroke="#FFF4E8" stroke-width="10" stroke-linecap="round" />
-      <line id="roadR" x1="1020" y1="540" x2="1660" y2="540" stroke="#FFF4E8" stroke-width="10" stroke-linecap="round" />
-      <!-- the bridge, which fails -->
-      <g id="bridge"><line x1="900" y1="540" x2="960" y2="540" id="bA" stroke="#FFF4E8" stroke-width="14" /><line x1="960" y1="540" x2="1020" y2="540" id="bB" stroke="#FFF4E8" stroke-width="14" /></g>
-      <!-- the neighbourhood: homes on the left -->
+      <path id="river" d="M920 300 C 980 420, 900 560, 960 700 S 990 900, 940 1080 L 1060 1080 C 1100 900, 1080 760, 1060 700 S 1100 420, 1040 300 Z" fill="#9CCFD0" />
       <g id="hood">
-        <circle cx="330" cy="470" r="14" fill="#FFF4E8" /><circle cx="390" cy="450" r="14" fill="#FFF4E8" /><circle cx="450" cy="476" r="14" fill="#FFF4E8" />
-        <circle cx="360" cy="610" r="14" fill="#FFF4E8" /><circle cx="430" cy="628" r="14" fill="#FFF4E8" /><circle cx="300" cy="590" r="14" fill="#FFF4E8" />
+        <path id="blob" d="M260 430 C 340 380, 520 400, 600 470 C 660 540, 600 650, 480 670 C 360 690, 240 640, 230 560 C 222 500, 230 460, 260 430 Z" fill="#E7DFD1" />
+        <g fill="#1B1A17"><rect x="300" y="470" width="34" height="34" /><rect x="360" y="450" width="40" height="40" /><rect x="430" y="480" width="34" height="34" /><rect x="320" y="560" width="38" height="38" /><rect x="400" y="580" width="34" height="34" /><rect x="480" y="540" width="40" height="40" /></g>
       </g>
-      <circle id="ring" cx="380" cy="540" r="190" fill="none" stroke="#FF4B2B" stroke-width="4" />
-      <!-- the hospital on the far bank -->
-      <g id="hosp"><rect x="1560" y="470" width="120" height="120" rx="22" fill="#FF6B5B" /><path d="M1620 495 v70 M1585 530 h70" stroke="#1A0A22" stroke-width="16" stroke-linecap="round" /></g>
-      <!-- an ambulance route that cannot get through -->
-      <path id="try" d="M460 540 L880 540" stroke="#FFB020" stroke-width="6" stroke-dasharray="14 12" fill="none" />
-      <g id="x"><path d="M935 505 l50 70 M985 505 l-50 70" stroke="#FF4B2B" stroke-width="12" stroke-linecap="round" /></g>
+      <path id="road" d="M600 560 L 940 560" stroke="#1B1A17" stroke-width="12" fill="none" stroke-linecap="round" />
+      <path id="road2" d="M1060 560 L 1490 560" stroke="#1B1A17" stroke-width="12" fill="none" stroke-linecap="round" />
+      <g id="bridge"><rect id="deck" x="935" y="548" width="130" height="24" fill="#1B1A17" /></g>
+      <g id="crack"><path d="M995 540 l-12 22 l18 6 l-14 24" stroke="#E8412C" stroke-width="8" fill="none" stroke-linejoin="round" /></g>
+      <g id="hosp"><rect x="1500" y="490" width="140" height="140" rx="10" fill="#FFFFFF" stroke="#1B1A17" stroke-width="5" /><path d="M1570 520 v80 M1530 560 h80" stroke="#E8412C" stroke-width="22" /></g>
+      <path id="ring" d="M210 520 C 200 400, 420 360, 560 410 C 690 460, 690 640, 520 700 C 380 745, 200 690, 214 560" stroke="#E8412C" stroke-width="7" fill="none" stroke-linecap="round" />
+      <path id="amb" d="M600 600 L 920 600" stroke="#F2A71B" stroke-width="8" stroke-dasharray="18 14" fill="none" />
+      <g id="x"><path d="M940 610 l44 44 M984 610 l-44 44" stroke="#E8412C" stroke-width="12" stroke-linecap="round" /></g>
     </svg>
-    <div class="lbl" id="lh" style="left:258px;top:690px">Your neighbourhood</div>
-    <div class="lbl" id="lr" style="left:1530px;top:620px">Nearest hospital</div>
-    <div id="t1">One closed bridge.</div>
-    <div id="t2">A whole neighbourhood, <b>no way to a hospital.</b></div>
+    <div class="lbl" id="lh" style="left:270px;top:720px">Your neighbourhood</div>
+    <div class="lbl" id="lr" style="left:1480px;top:650px">Nearest hospital</div>
+    <div id="t1">One closed bridge,</div>
+    <div id="t2">and a whole neighbourhood has <b><i class="hl" id="hl"></i>no way to a hospital.</b></div>
   </div>
   <script>
-    const tl = gsap.timeline({ paused: true });
-    tl.fromTo(['#roadL', '#roadR'], { attr: { x2: (i) => (i ? 1020 : 260) } }, { attr: { x2: (i) => (i ? 1660 : 900) }, duration: 0.6, ease: 'power3.out' }, 0.05);
-    tl.fromTo('#river', { opacity: 0 }, { opacity: 0.28, duration: 0.5 }, 0.1);
-    tl.fromTo('#bridge', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.4);
-    tl.fromTo('#hood circle', { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(1.6)', stagger: 0.05 }, 0.3);
-    tl.fromTo('#hosp', { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out' }, 0.5);
-    tl.fromTo(['#lh', '#lr'], { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.1 }, 0.7);
-    // "One closed bridge": the span goes red and breaks.
-    tl.fromTo('#t1', { opacity: 0, filter: 'blur(10px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.2, ease: 'power4.out' }, 0.5);
-    tl.to(['#bA', '#bB'], { stroke: '#FF4B2B', duration: 0.15 }, 1.0);
-    tl.to('#bA', { rotation: 24, transformOrigin: '900px 540px', y: 30, duration: 0.45, ease: 'power3.in' }, 1.15);
-    tl.to('#bB', { rotation: -24, transformOrigin: '1020px 540px', y: 30, duration: 0.45, ease: 'power3.in' }, 1.15);
-    tl.to('#river', { opacity: 0.5, duration: 0.4 }, 1.2);
-    // "a whole neighbourhood": ringed.
-    tl.fromTo('#ring', { opacity: 0, scale: 0.7, transformOrigin: '380px 540px' }, { opacity: 1, scale: 1, duration: 0.5, ease: 'expo.out' }, 1.8);
-    tl.to('#hood circle', { fill: '#FF4B2B', duration: 0.3, stagger: 0.03 }, 1.9);
-    // "no way to reach a hospital": the route runs and stops at the gap.
-    tl.fromTo('#try', { attr: { 'stroke-dashoffset': 420 }, opacity: 0 }, { attr: { 'stroke-dashoffset': 0 }, opacity: 1, duration: 0.9, ease: 'power2.out' }, 2.7);
-    tl.fromTo('#x', { opacity: 0, scale: 0.4, transformOrigin: '960px 540px' }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, 3.4);
-    tl.fromTo('#t2', { opacity: 0, filter: 'blur(10px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.22, ease: 'power4.out' }, 2.8);
-    tl.to('#root', { opacity: 0, duration: 0.3, ease: 'power2.in' }, 5.3);
-    window.__timelines['cut'] = tl;
+    (() => {
+      const at = window.__at('cut');
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#river', { opacity: 0, scaleY: 0.7, transformOrigin: '50% 0%' }, { opacity: 1, scaleY: 1, duration: 0.5, ease: 'expo.out' }, 0.0);
+      tl.fromTo(['#road', '#road2'], { attr: { 'stroke-dasharray': '0 900' } }, { attr: { 'stroke-dasharray': '900 0' }, duration: 0.45, ease: 'power3.out' }, 0.05);
+      tl.fromTo('#bridge', { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.3);
+      tl.fromTo('#hood rect', { scale: 0, transformOrigin: '50% 100%' }, { scale: 1, duration: 0.3, ease: 'back.out(1.6)', stagger: 0.04 }, 0.15);
+      tl.fromTo('#blob', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.1);
+      tl.fromTo('#hosp', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out' }, 0.25);
+      tl.fromTo(['#lh', '#lr'], { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.5);
+      tl.fromTo('#t1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: 'expo.out' }, at('l3', 'one') - 0.05);
+      // "closed": the deck cracks and drops.
+      tl.fromTo('#crack', { opacity: 0 }, { opacity: 1, duration: 0.08 }, at('l3', 'closed'));
+      tl.to('#deck', { fill: '#E8412C', duration: 0.1 }, at('l3', 'closed'));
+      tl.to('#bridge', { y: 26, rotation: 4, transformOrigin: '1000px 560px', duration: 0.35, ease: 'power3.in' }, at('l3', 'bridge'));
+      // "neighbourhood": circled by hand.
+      tl.fromTo('#ring', { attr: { 'stroke-dasharray': '0 1400' } }, { attr: { 'stroke-dasharray': '1400 0' }, duration: 0.55, ease: 'power2.inOut' }, at('l3', 'neighbourhood') - 0.2);
+      tl.fromTo('#t2', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: 'expo.out' }, at('l3', 'and') - 0.05);
+      tl.fromTo('#amb', { attr: { 'stroke-dashoffset': 360 }, opacity: 0 }, { attr: { 'stroke-dashoffset': 0 }, opacity: 1, duration: 0.7, ease: 'power2.out' }, at('l3', 'no'));
+      tl.fromTo('#x', { scale: 0.3, opacity: 0, transformOrigin: '962px 632px' }, { scale: 1, opacity: 1, duration: 0.25, ease: 'back.out(2)' }, at('l3', 'reach'));
+      tl.fromTo('#hl', { scaleX: 0 }, { scaleX: 1, duration: 0.35, ease: 'power3.out' }, at('l3', 'hospital') - 0.2);
+      window.__timelines['cut'] = tl;
+    })();
   </script>
 </template>

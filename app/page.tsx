@@ -18,10 +18,10 @@ export default function Home() {
 
       <section id="explainer" className="mx-auto max-w-6xl px-5 py-20 md:py-28">
         <Reveal>
-          <h2 className="rise text-[clamp(2rem,1.3rem+3.2vw,4rem)]">Cascade in two minutes.</h2>
+          <h2 className="rise text-[clamp(2rem,1.3rem+3.2vw,4rem)]">Cascade in under two minutes.</h2>
           <p className="rise mt-4 max-w-2xl text-ink/80">What happens to a city&apos;s roads, bridges and buses when it floods, who gets cut off, and how Cascade finds the fix. Every number in it is a simulated output for Chennai.</p>
           <div className="rise mt-10 overflow-hidden rounded-[2rem] bg-ink shadow-[0_50px_100px_-50px_color-mix(in_oklab,var(--ink)_55%,transparent)]">
-            <video className="aspect-video w-full" src="/video/cascade-explainer.mp4" poster="/video/cascade-explainer-poster.jpg" controls playsInline preload="none" aria-label="Cascade, two-minute explainer">
+            <video className="aspect-video w-full" src="/video/cascade-explainer.mp4" poster="/video/cascade-explainer-poster.jpg" controls playsInline preload="none" aria-label="Cascade explainer video">
               <track kind="captions" src="/video/cascade-explainer.vtt" srcLang="en" label="English" />
             </video>
           </div>

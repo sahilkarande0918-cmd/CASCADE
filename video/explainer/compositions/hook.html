@@ -1,51 +1,58 @@
 <template>
   <style>
-    #root { position: absolute; inset: 0; overflow: hidden; background: #1A0A22; font-family: 'Stack Sans Text', sans-serif; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #1B1A17; font-family: 'Stack Sans Text', sans-serif; color: #FFFFFF; }
     .shot { position: absolute; inset: 0; overflow: hidden; }
     .push { position: absolute; inset: 0; }
     .push video { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
-    #veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(26,10,34,0.25), rgba(26,10,34,0.55)); }
-    .line { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; color: #FFF4E8; letter-spacing: -0.03em; line-height: 1.02; }
-    .line span { display: inline-block; margin: 0 0.12em; }
-    #l1 { top: 300px; font-size: 64px; }
-    #l2 { top: 400px; font-size: 118px; }
-    .hit { position: absolute; left: 0; right: 0; top: 430px; text-align: center; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 150px; letter-spacing: -0.035em; color: #FFF4E8; }
-    .hit b { font-weight: 300; color: #FF9A5A; }
-    .tag { position: absolute; left: 96px; bottom: 150px; font-size: 28px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,244,232,0.7); }
+    #shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.55) 100%); }
+    #l1 { position: absolute; left: 120px; bottom: 210px; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 92px; letter-spacing: -0.03em; line-height: 1.04; text-shadow: 0 2px 30px rgba(0,0,0,0.35); }
+    #l1 span { display: inline-block; margin-right: 0.22em; position: relative; isolation: isolate; }
+    .hl { position: absolute; left: -6px; right: -6px; bottom: 6px; height: 24px; background: #F2A71B; z-index: -1; transform-origin: 0 50%; }
+    .hit { position: absolute; left: 120px; bottom: 190px; text-shadow: 0 2px 30px rgba(0,0,0,0.35); }
+    .hit .big { position: relative; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 230px; letter-spacing: -0.05em; line-height: 0.9; }
+    .hit .small { font-size: 46px; margin-top: 10px; }
+    .hit .x { position: absolute; left: -10px; right: -10px; top: 50%; height: 14px; background: #E8412C; transform-origin: 0 50%; }
+    #credit { position: absolute; right: 60px; top: 50px; font-size: 28px; color: rgba(255,255,255,0.75); }
   </style>
   <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
-    <div id="sh-a" class="shot"><div class="push" id="pa"><video id="va" class="clip" src="assets/footage/russian.mp4" data-start="0" data-duration="3.3" data-media-start="1" muted playsinline></video></div></div>
-    <div id="sh-b" class="shot"><div class="push" id="pb"><video id="vb" class="clip" src="assets/footage/cyclone.mp4" data-start="3.3" data-duration="3.15" data-media-start="1" muted playsinline></video></div></div>
-    <div id="sh-c" class="shot"><div class="push" id="pc"><video id="vc" class="clip" src="assets/footage/leine.mp4" data-start="6.45" data-duration="1.3" data-media-start="4" muted playsinline></video></div></div>
-    <div id="sh-d" class="shot"><div class="push" id="pd"><video id="vd" class="clip" src="assets/footage/garonne.mp4" data-start="7.75" data-duration="1.2" data-media-start="2" muted playsinline></video></div></div>
-    <div id="sh-e" class="shot"><div class="push" id="pe"><video id="ve" class="clip" src="assets/footage/nights.mp4" data-start="8.95" data-duration="1.65" data-media-start="1" muted playsinline></video></div></div>
-    <div id="veil"></div>
-    <div class="line" id="l1"><span>When</span><span>a</span><span>city</span><span>floods,</span></div>
-    <div class="line" id="l2"><span>the</span><span>water</span><span>is</span><span>only</span><span><b style="font-weight:300;color:#FF9A5A">half</b></span><span>the</span><span>problem.</span></div>
-    <div class="hit" id="h1">the <b>road</b> goes under</div>
-    <div class="hit" id="h2">the <b>bridge</b> closes</div>
-    <div class="hit" id="h3">the <b>bus</b> stops</div>
-    <div class="tag" id="tag">Real floods · Wikimedia Commons, CC0 and CC BY</div>
+    <div id="sh1" class="shot"><div class="push" id="p1"><video id="v1" class="clip" src="assets/footage/russian.mp4" data-start="0" data-duration="2.55" data-media-start="1" muted playsinline></video></div></div>
+    <div id="sh2" class="shot"><div class="push" id="p2"><video id="v2" class="clip" src="assets/footage/garonne.mp4" data-start="2.2" data-duration="3.45" data-media-start="6" muted playsinline></video></div></div>
+    <div id="sh3" class="shot"><div class="push" id="p3"><video id="v3" class="clip" src="assets/footage/leine.mp4" data-start="5.3" data-duration="1.85" data-media-start="4" muted playsinline></video></div></div>
+    <div id="sh4" class="shot"><div class="push" id="p4"><video id="v4" class="clip" src="assets/footage/garonne.mp4" data-start="6.8" data-duration="1.85" data-media-start="1.5" muted playsinline></video></div></div>
+    <div id="sh5" class="shot"><div class="push" id="p5"><video id="v5" class="clip" src="assets/footage/skyline.mp4" data-start="8.3" data-duration="1.51" data-media-start="8" muted playsinline></video></div></div>
+    <div id="shade"></div>
+    <div id="l1"><span>When</span><span>a</span><span>city</span><span>floods,</span><br><span>the</span><span>water</span><span>is</span><span>only</span><span><i class="hl" id="hl"></i>half</span><span>the</span><span>problem.</span></div>
+    <div class="hit" id="h1"><div class="big">The road</div><div class="small">goes under.</div></div>
+    <div class="hit" id="h2"><div class="big">The bridge<i class="x" id="x2"></i></div><div class="small">closes.</div></div>
+    <div class="hit" id="h3"><div class="big">The bus</div><div class="small">stops.</div></div>
+    <div id="credit">Real floods · Wikimedia Commons</div>
   </div>
   <script>
-    const tl = gsap.timeline({ paused: true });
-    // Each shot pushes in slowly; a new shot lands a touch large and settles.
-    [['#pa', 0, 3.3], ['#pb', 3.3, 3.15], ['#pc', 6.45, 1.3], ['#pd', 7.75, 1.2], ['#pe', 8.95, 1.65]].forEach(([s, t, d]) => {
-      tl.fromTo(s, { scale: 1.08 }, { scale: 1.0, duration: 0.5, ease: 'expo.out' }, t);
-      tl.to(s, { scale: 1.035, duration: d - 0.5, ease: 'none' }, t + 0.5);
-    });
-    const words = (sel, times) => gsap.utils.toArray(sel).forEach((w, i) =>
-      tl.fromTo(w, { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, ease: 'power4.out' }, times[i]));
-    words('#l1 span', [1.6, 2.08, 2.24, 2.6]);
-    words('#l2 span', [3.3, 3.4, 3.8, 3.9, 4.2, 4.5, 4.7]);
-    tl.to(['#l1 span', '#l2 span'], { opacity: 0, filter: 'blur(8px)', duration: 0.18, ease: 'power3.in', stagger: 0.02 }, 5.9);
-    // Three hits, each on its own cut.
-    [['#h1', 6.45, 7.7], ['#h2', 7.75, 8.9], ['#h3', 8.95, 10.3]].forEach(([s, a, b]) => {
-      tl.fromTo(s, { opacity: 0, filter: 'blur(10px)', scale: 1.06 }, { opacity: 1, filter: 'blur(0px)', scale: 1, duration: 0.22, ease: 'expo.out' }, a);
-      tl.to(s, { opacity: 0, filter: 'blur(8px)', duration: 0.14, ease: 'power3.in' }, b);
-    });
-    tl.fromTo('#tag', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.6);
-    tl.to('#tag', { opacity: 0, duration: 0.3 }, 5.6);
-    window.__timelines['hook'] = tl;
+    (() => {
+      const at = window.__at('hook');
+      const tl = gsap.timeline({ paused: true });
+      // Shots arrive as a push from the right while the outgoing one slides away: one motion, no fade.
+      const shots = [['#sh1', 0], ['#sh2', 2.2], ['#sh3', 5.3], ['#sh4', 6.8], ['#sh5', 8.3]];
+      shots.forEach(([s, t], i) => {
+        if (i) tl.fromTo(s, { xPercent: 100 }, { xPercent: 0, duration: 0.32, ease: 'power4.out' }, t);
+        if (i) tl.to(shots[i - 1][0], { xPercent: -30, duration: 0.32, ease: 'power4.out' }, t);
+        tl.fromTo(s + ' .push', { scale: 1.12 }, { scale: 1.02, duration: 2.6, ease: 'power2.out' }, t);
+      });
+      const words = gsap.utils.toArray('#l1 > span');
+      const times = [at('l1', 'when'), at('l1', 'a'), at('l1', 'city'), at('l1', 'floods'), at('l1', 'the'), at('l1', 'water'), at('l1', 'is'), at('l1', 'only'), at('l1', 'half'), at('l1', 'the', 1), at('l1', 'problem')];
+      words.forEach((w, i) => tl.fromTo(w, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.28, ease: 'expo.out' }, times[i] - 0.05));
+      tl.fromTo('#hl', { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: 'power3.out' }, at('l1', 'half'));
+      tl.to('#l1', { opacity: 0, y: -30, duration: 0.22, ease: 'power3.in' }, at('l2', 'road') - 0.3);
+      // The three hits, each landing with its shot.
+      [['#h1', at('l2', 'road') - 0.1, at('l2', 'bridge') - 0.2], ['#h2', at('l2', 'bridge') - 0.1, at('l2', 'bus') - 0.2], ['#h3', at('l2', 'bus') - 0.1, 9.62]].forEach(([s, a, b]) => {
+        tl.fromTo(s + ' .big', { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.3, ease: 'expo.out' }, a);
+        tl.fromTo(s + ' .small', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.25, ease: 'expo.out' }, a + 0.15);
+        tl.to(s, { opacity: 0, x: -60, duration: 0.18, ease: 'power3.in' }, b);
+      });
+      tl.fromTo('#x2', { scaleX: 0 }, { scaleX: 1, duration: 0.25, ease: 'power3.out' }, at('l2', 'closes'));
+      tl.fromTo('#credit', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.4);
+      tl.to('#credit', { opacity: 0, duration: 0.3 }, 4.6);
+      window.__timelines['hook'] = tl;
+    })();
   </script>
 </template>

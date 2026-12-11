@@ -1,36 +1,38 @@
 <template>
   <style>
-    #root { position: absolute; inset: 0; overflow: hidden; background: #FFF4E8; font-family: 'Stack Sans Text', sans-serif; color: #1A0A22; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F4EFE6; font-family: 'Stack Sans Text', sans-serif; color: #1B1A17; }
     #cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
-    #frame { position: absolute; left: 200px; top: 110px; width: 1520px; height: 855px; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 120px -40px rgba(26,10,34,0.55); background: #FFF4E8; }
+    #frame { position: absolute; left: 200px; top: 130px; width: 1520px; height: 855px; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px -30px rgba(60,45,25,0.45); background: #FFFFFF; }
     #frame video { position: absolute; left: 0; top: 0; width: 1520px; height: 855px; }
-    .ring { position: absolute; border: 4px solid #FF4B2B; border-radius: 18px; }
-    #step { position: absolute; left: 200px; top: 34px; font-size: 28px; letter-spacing: 0.06em; text-transform: uppercase; color: #B83A7A; }
+    #frame svg { position: absolute; left: 0; top: 0; }
+    #step { position: absolute; left: 200px; top: 46px; font-family: 'Stack Sans Headline', sans-serif; font-weight: 300; font-size: 52px; letter-spacing: -0.02em; }
+    #step b { font-weight: 300; color: #E8412C; }
   </style>
   <div id="root" data-composition-id="pick" data-width="1920" data-height="1080">
     <div id="cam">
-      <div id="frame"><video id="rec" class="clip" src="assets/rec/pick.mp4" data-start="0.3" data-duration="8.9" muted playsinline></video>
-        <!-- card positions in the recording, scaled 0.95 into the frame -->
-        <div class="ring" id="r1" style="left:30px;top:296px;width:276px;height:76px"></div>
-        <div class="ring" id="r2" style="left:30px;top:388px;width:276px;height:80px"></div>
-        <div class="ring" id="r3" style="left:30px;top:478px;width:276px;height:80px"></div>
-        <div class="ring" id="r4" style="left:30px;top:566px;width:276px;height:80px"></div>
+      <div id="frame"><video id="rec" class="clip" src="assets/rec/pick.mp4" data-start="0.56" data-duration="7.93" muted playsinline></video>
+        <svg width="1520" height="855" viewBox="0 0 1520 855">
+          <path id="c1" d="M30 336 C 40 296, 300 290, 312 330 C 322 372, 60 382, 34 350" stroke="#E8412C" stroke-width="5" fill="none" stroke-linecap="round" />
+          <path id="c2" d="M30 430 C 40 388, 300 384, 312 424 C 322 466, 60 476, 34 442" stroke="#E8412C" stroke-width="5" fill="none" stroke-linecap="round" />
+          <path id="c3" d="M30 520 C 40 478, 300 474, 312 514 C 322 556, 60 566, 34 532" stroke="#E8412C" stroke-width="5" fill="none" stroke-linecap="round" />
+          <path id="c4" d="M30 608 C 40 566, 300 562, 312 602 C 322 644, 60 654, 34 620" stroke="#E8412C" stroke-width="5" fill="none" stroke-linecap="round" />
+        </svg>
       </div>
     </div>
-    <div id="step">Step 1 · Pick what goes wrong</div>
+    <div id="step">1 · Pick <b>what goes wrong</b></div>
   </div>
   <script>
-    const tl = gsap.timeline({ paused: true });
-    tl.fromTo('#frame', { y: 60, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out' }, 0);
-    tl.fromTo('#step', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out' }, 0.3);
-    // Punch in on the cards as each is named, then back out.
-    tl.to('#cam', { scale: 2.0, x: -260, y: -520, duration: 0.7, ease: 'power3.inOut' }, 3.0);
-    [['#r1', 3.5], ['#r2', 4.4], ['#r3', 5.5], ['#r4', 6.2]].forEach(([s, t]) => {
-      tl.fromTo(s, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.18, ease: 'power3.out' }, t);
-      tl.to(s, { opacity: 0, duration: 0.15 }, t + 0.85);
-    });
-    tl.to('#cam', { scale: 1, x: 0, y: 0, duration: 0.7, ease: 'power3.inOut' }, 7.3);
-    tl.to('#frame', { scale: 1.2, opacity: 0, filter: 'blur(10px)', duration: 0.3, ease: 'power3.in' }, 8.9);
-    window.__timelines['pick'] = tl;
+    (() => {
+      const at = window.__at('pick');
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#frame', { y: 80, scale: 0.94 }, { y: 0, scale: 1, duration: 0.6, ease: 'expo.out' }, 0);
+      tl.fromTo('#step', { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.35, ease: 'expo.out' }, 0.15);
+      tl.to('#cam', { scale: 2.0, x: -260, y: -560, duration: 0.6, ease: 'power3.inOut' }, at('l6', 'river') - 0.7);
+      [['#c1', 'river'], ['#c2', 'cloudburst'], ['#c3', 'earthquake'], ['#c4', 'failed']].forEach(([s, w]) => {
+        tl.fromTo(s, { attr: { 'stroke-dasharray': '0 760' } }, { attr: { 'stroke-dasharray': '760 0' }, duration: 0.35, ease: 'power2.out' }, at('l6', w) - 0.05);
+      });
+      tl.to('#cam', { scale: 1, x: 0, y: 0, duration: 0.55, ease: 'power3.inOut' }, at('l6', 'trains'));
+      window.__timelines['pick'] = tl;
+    })();
   </script>
 </template>

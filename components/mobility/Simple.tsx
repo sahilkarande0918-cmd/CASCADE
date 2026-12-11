@@ -185,7 +185,7 @@ export function Guide({ onClose }: { onClose: () => void }) {
         </ol>
         <p className="mt-4 text-[13px] text-muted">Everything shown is a simulation built from open map data. Switch on Expert tools for the full set: trip planning, critical links, detours, crowding and more.</p>
         <div className="mt-5 flex gap-2">
-          <Link href="/#explainer" className={`${btnGhost} flex-1`}>Watch the 2-minute video</Link>
+          <Link href="/#explainer" className={`${btnGhost} flex-1`}>Watch the explainer</Link>
           <button className={`${btnPrimary} flex-1`} onClick={onClose} autoFocus>Start</button>
         </div>
       </div>

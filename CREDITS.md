@@ -31,14 +31,14 @@ Every number in the video is the engine's output for Pune and is labelled as a s
 
 Cascade shows no real-world statistics. Every number on the site is a simulated output of the engine on the data above, labelled as a simulated scenario.
 
-## Two-minute explainer (`video/explainer/`, served as `public/video/cascade-explainer.mp4`)
+## Explainer film (`video/explainer/`, served as `public/video/cascade-explainer.mp4`)
 
 | What | Source | Licence |
 |---|---|---|
-| Flood footage | Russian River (Missvain), Garonne (Pierre-Selim Huard), Leine (Marsupium), cyclone eye (CSU/CIRA & NOAA), night lights (NASA), city skyline; all via Wikimedia Commons, as listed for the films above and below | CC0 / CC BY / public domain |
+| Flood footage | Russian River (Missvain), Garonne (Pierre-Selim Huard), Leine (Marsupium), city skyline; all via Wikimedia Commons, as listed for the films above and below | CC0 / CC BY / public domain |
 | Saidapet model | 2,899 buildings, 357 roads and the Adyar from OpenStreetMap; heights from OSM where tagged (69), otherwise assumed (2 or 4 floors) | ODbL |
 | City network | `public/data/chennai.json` (OpenStreetMap, ChennaiGTFS) | ODbL / PDDL |
-| Voice | Gnani Vachana TTS, voice Kaveri (timbre v2.5) | Generated for this project |
+| Voice | Gnani Vachana TTS, voice Riyaa (timbre v3.0) | Generated for this project |
 | Music | "Cinematic Ambient" by Matio888, https://freesound.org/people/Matio888/sounds/795808 | CC BY 4.0 |
 | App scenes | Screen recordings of the live Cascade site | This project |
 | Style reference | The projection-mapped white model and transit-map grammars in Lemo-Opuscar's style library; ideas only, no code or assets used | — |

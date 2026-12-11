@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 export const LINES = {
   l1: 'When a city floods, the water is only half the problem.',
   l2: 'The other half is the road that goes under. The bridge that closes. The bus that stops.',
-  l3: 'One closed bridge can leave a whole neighbourhood with no way to reach a hospital.',
+  l3: 'One closed bridge, and a whole neighbourhood has no way to reach a hospital.',
   l4: 'In 2015, the Adyar river rose in Chennai, and the Saidapet bridge flooded, cutting off whole parts of the city.',
   l5: 'We built Cascade to see that coming, and to fix it.',
   l6: 'Pick a real city. Then pick what goes wrong: a river flood, a cloudburst, an earthquake, failed bridges and trains.',
@@ -35,8 +35,8 @@ for (const id of ids) {
     headers: { 'Content-Type': 'application/json', 'X-API-Key-ID': key },
     body: JSON.stringify({
       text: LINES[id],
-      model: 'timbre-v2.5',
-      voice: 'Kaveri',
+      model: 'timbre-v3.0',
+      voice: 'Riyaa',
       language: 'en-IN',
       speed: 1.0,
       audio_config: { sample_rate: 48000, num_channels: 1, sample_width: 2, encoding: 'linear_pcm', container: 'wav' },
