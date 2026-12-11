@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { CITIES, isCityKey } from '../lib/cities';
-import type { CityData, CityNode, Kind, RoadGraph } from '../lib/engine/types';
+import { ROAD_CLASSES, type CityData, type CityNode, type Kind, type Place, type PlaceKind, type RoadGraph, type Transit, type TransitMode } from '../lib/engine/types';
 
 const HALF_KM = 5;
 const Z = 13;
@@ -20,11 +20,13 @@ const OVERPASS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 
-type El = {
+export type El = {
   type: 'node' | 'way' | 'relation'; id: number; tags?: Record<string, string>;
   lat?: number; lon?: number; center?: { lat: number; lon: number };
   nodes?: number[]; geometry?: ({ lat: number; lon: number } | null)[];
+  members?: { type: string; ref: number; role: string; lat?: number; lon?: number; geometry?: ({ lat: number; lon: number } | null)[] }[];
 };
+export type Sources = { facilities: El[]; roads: El[]; water: El[]; power: El[]; transit: El[]; gtfs?: Transit };
 type Pt = { lng: number; lat: number };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -157,7 +159,29 @@ async function build(key: keyof typeof CITIES) {
     way["waterway"~"^(river|canal)$"](${bb});way["natural"="coastline"](${bb});
   );out body geom;`);
   const power = await overpass(`[out:json][timeout:180];way["power"~"^(line|minor_line|cable)$"](${bb});out body geom;`);
-  console.log(`  osm: ${facilities.length} facilities, ${roads.length} roads, ${water.length} waterways, ${power.length} power lines`);
+  const places = await overpass(`[out:json][timeout:180];(
+    nwr["amenity"~"^(school|marketplace|fire_station)$"](${bb});
+    nwr["shop"~"^(supermarket|mall)$"](${bb});
+  );out center tags;`);
+  const transit = await overpass(`[out:json][timeout:180];
+    relation["type"="route"]["route"~"^(bus|subway|light_rail|train|monorail|tram)$"](${bb})->.r;
+    .r out body geom;node(r.r);out tags;`);
+  const data = await assemble({ key, name: c.name, country: c.country, center: c.center, bbox },
+    { facilities: [...facilities, ...places], roads, water, power, transit });
+  const file = join(process.cwd(), 'public', 'data', `${key}.json`);
+  writeFileSync(file, JSON.stringify(data));
+  console.log(`  wrote ${file} (${(JSON.stringify(data).length / 1e6).toFixed(2)} MB)`);
+}
+
+/** Turns raw OSM elements (from Overpass or an imported file) into a city file. */
+export async function assemble(
+  meta: { key: string; name: string; country: string; center: [number, number]; bbox: [number, number, number, number] },
+  src: Sources,
+): Promise<CityData> {
+  const { key, bbox } = meta;
+  const { facilities, roads, water, power } = src;
+  const lat = meta.center[1];
+  console.log(`  osm: ${facilities.length} facilities, ${roads.length} roads, ${water.length} waterways, ${power.length} power lines, ${src.transit.length} transit routes`);
 
   await loadTiles([bbox[0] - 0.01, bbox[1] - 0.01, bbox[2] + 0.01, bbox[3] + 0.01]);
 
@@ -208,22 +232,38 @@ async function build(key: keyof typeof CITIES) {
     hospital: 'Hospital', clinic: 'Clinic', telecom: 'Telecom mast', fuel: 'Fuel station', shelter: 'Shelter',
     bridge: 'Bridge', district: 'District',
   };
+  const places: Place[] = [];
+  const placeOf = (t: Record<string, string>): PlaceKind | null =>
+    t.amenity === 'school' ? 'school' : t.amenity === 'fire_station' ? 'fire_station'
+      : t.amenity === 'marketplace' || t.shop === 'supermarket' || t.shop === 'mall' ? 'market' : null;
+  const PLACE_LABEL: Record<PlaceKind, string> = { school: 'School', market: 'Market', fire_station: 'Fire station' };
+  const inBox = (pt: Pt) => pt.lng >= bbox[0] && pt.lng <= bbox[2] && pt.lat >= bbox[1] && pt.lat <= bbox[3];
   for (const el of facilities) {
     const t = el.tags ?? {};
-    const kind = kindOf(t);
     const p = el.center ?? (el.lat != null ? { lat: el.lat, lon: el.lon! } : null);
+    const pk = placeOf(t);
+    if (pk && p && inBox({ lng: p.lon, lat: p.lat })) {
+      const pt = { lng: p.lon, lat: p.lat };
+      if (places.some((x) => x.kind === pk && km(x, pt) < 0.06)) continue;
+      const name = t['name:en'] || t.name || `${PLACE_LABEL[pk]} #${el.id % 10000}`;
+      places.push({ id: `${pk[0]}${pk[1]}${el.type[0]}${el.id}`, kind: pk, name, lng: r5(pt.lng), lat: r5(pt.lat), road: -1 });
+      continue;
+    }
+    const kind = kindOf(t);
     if (!kind || !p) continue;
     const pt = { lng: p.lon, lat: p.lat };
-    if (pt.lng < bbox[0] || pt.lng > bbox[2] || pt.lat < bbox[1] || pt.lat > bbox[3]) continue;
+    if (!inBox(pt)) continue;
     const name = t['name:en'] || t.name || '';
     // The same hospital is often mapped as both a building and a point.
     const dup = nodes.find((n) => n.kind === kind && km(n, pt) < 0.06);
     if (dup) { if (!dup.name.includes(' #') || !name) continue; nodes.splice(nodes.indexOf(dup), 1); }
     const popTag = Number((t.population ?? '').replace(/[ ,]/g, ''));
+    const beds = Number(t.beds ?? t['capacity:beds'] ?? NaN);
     nodes.push({
       id: `${kind[0]}${el.type[0]}${el.id}`, kind, name: name || `${LABEL[kind]} #${el.id % 10000}`,
       lng: r5(pt.lng), lat: r5(pt.lat), elev: r1(elev(pt.lng, pt.lat)), hand: r1(hand(pt)), road: -1,
       ...(kind === 'district' ? (popTag > 0 ? { pop: popTag, popSource: 'osm' as const } : { popSource: 'assumed' as const }) : {}),
+      ...(kind === 'hospital' && beds > 0 && beds < 10000 ? { beds } : {}),
       osm: `${el.type}/${el.id}`,
     });
   }
@@ -268,15 +308,21 @@ async function build(key: keyof typeof CITIES) {
       const interior = g.slice(start + 1, i);
       const minH = interior.length ? r1(Math.min(...interior.map(hand))) : null;
       const coords = g.slice(start, i + 1).flatMap((p) => [r5(p.lng), r5(p.lat)]);
-      road.e.push([junction(ids[start], g[start]), junction(ids[i], g[i]), minH, bridgeOf.get(w.id) ?? null, coords]);
+      const cls = ROAD_CLASSES.indexOf((w.tags?.highway ?? 'unclassified').replace(/_link$/, '') as (typeof ROAD_CLASSES)[number]);
+      const lit = w.tags?.lit === 'yes' ? 1 : w.tags?.lit === 'no' ? 0 : -1;
+      road.e.push([junction(ids[start], g[start]), junction(ids[i], g[i]), minH, bridgeOf.get(w.id) ?? null, coords, Math.max(0, cls), lit]);
       start = i;
     }
   }
-  for (const n of nodes) {
-    let best = 2, bi = -1;
-    road.v.forEach(([x, y], i) => { const d = km(n, { lng: x, lat: y }); if (d < best) { best = d; bi = i; } });
-    n.road = bi;
-  }
+  const nearestJunction = (p: Pt, max = 2) => {
+    let best = max, bi = -1;
+    road.v.forEach(([x, y], i) => { const d = km(p, { lng: x, lat: y }); if (d < best) { best = d; bi = i; } });
+    return bi;
+  };
+  for (const n of nodes) n.road = nearestJunction(n);
+  for (const p of places) p.road = nearestJunction(p);
+  const transit = src.gtfs ?? osmTransit(src.transit, bbox);
+  for (const s of transit.stops) { s.road = nearestJunction(s, 1); s.hand = r1(hand(s)); }
 
   // ---- observed power links: a mapped line with a substation at one end and a facility at the other.
   const observed: CityData['observed'] = [];
@@ -303,17 +349,89 @@ async function build(key: keyof typeof CITIES) {
   }
 
   const out: CityData = {
-    key, name: c.name, country: c.country, bbox, center: c.center, zoom: 12.6,
+    key, name: meta.name, country: meta.country, bbox, center: meta.center, zoom: 12.6,
     generatedAt: new Date().toISOString().slice(0, 10), nodes, observed, road, grid: { bbox, nx, ny, h, e: ev },
+    places, transit,
   };
-  const counts = nodes.reduce<Record<string, number>>((m, n) => ((m[n.kind] = (m[n.kind] ?? 0) + 1), m), {});
+  const counts = [...nodes, ...places].reduce<Record<string, number>>((m, n) => ((m[n.kind] = (m[n.kind] ?? 0) + 1), m), {});
   console.log(`  nodes`, counts, `observed links ${observed.length}, road ${road.v.length}v/${road.e.length}e, drains ${drains.length}`);
-  const file = join(process.cwd(), 'public', 'data', `${key}.json`);
-  writeFileSync(file, JSON.stringify(out));
-  console.log(`  wrote ${file} (${(JSON.stringify(out).length / 1e6).toFixed(2)} MB)`);
+  console.log(`  transit (${transit.source}): ${transit.routes.length} routes, ${transit.stops.length} stops`);
+  return out;
 }
 
-(async () => {
+// ---- transit from OSM route relations ------------------------------------------
+
+const MODE: Record<string, TransitMode> = { bus: 'bus', subway: 'metro', light_rail: 'metro', monorail: 'metro', train: 'rail', tram: 'tram' };
+
+/** Thins a polyline to points at least `minKm` apart, keeping both ends. */
+function thin(pts: Pt[], minKm: number): number[] {
+  const out: Pt[] = [];
+  for (const p of pts) if (!out.length || km(out[out.length - 1], p) >= minKm) out.push(p);
+  if (pts.length && out[out.length - 1] !== pts[pts.length - 1]) out.push(pts[pts.length - 1]);
+  return out.flatMap((p) => [r5(p.lng), r5(p.lat)]);
+}
+
+export function osmTransit(rels: El[], bbox: [number, number, number, number]): Transit {
+  const pad = 0.01;
+  const inside = (p: Pt) => p.lng >= bbox[0] - pad && p.lng <= bbox[2] + pad && p.lat >= bbox[1] - pad && p.lat <= bbox[3] + pad;
+  const stops: Transit['stops'] = [];
+  const stopAt = new Map<string, number>();
+  const byKey = new Map<string, Transit['routes'][number]>();
+  const nodeTags = new Map(rels.filter((e) => e.type === 'node').map((e) => [e.id, e.tags ?? {}]));
+  for (const r of rels) {
+    if (r.type !== 'relation') continue;
+    const t = r.tags ?? {};
+    const mode = MODE[t.route];
+    if (!mode) continue;
+    const members = r.members ?? [];
+    const stopRole = members.some((m) => m.type === 'node' && m.role.startsWith('stop')) ? /^stop/ : /^platform/;
+    const seq: number[] = [];
+    for (const m of members) {
+      if (m.type !== 'node' || !stopRole.test(m.role) || m.lat == null) continue;
+      const p = { lng: m.lon!, lat: m.lat };
+      if (!inside(p)) continue;
+      // Platforms on both sides of a road, or a stop and its platform, are one stop.
+      let i = stopAt.get(`n${m.ref}`) ?? stops.findIndex((s) => km(s, p) < 0.05);
+      if (i < 0) {
+        i = stops.length;
+        const nt = nodeTags.get(m.ref) ?? {};
+        const wc = nt.wheelchair;
+        stops.push({
+          id: `n${m.ref}`, name: nt['name:en'] || nt.name || '', lng: r5(p.lng), lat: r5(p.lat), road: -1, hand: 0,
+          step: wc === 'yes' || wc === 'limited' ? 1 : wc === 'no' ? 0 : -1,
+        });
+      }
+      stopAt.set(`n${m.ref}`, i);
+      if (seq[seq.length - 1] !== i) seq.push(i);
+    }
+    if (seq.length < 2) continue;
+    const shape = members
+      .filter((m) => m.type === 'way' && m.geometry && !/platform/.test(m.role))
+      .map((m) => thin((m.geometry ?? []).filter((g): g is { lat: number; lon: number } => !!g).map((g) => ({ lng: g.lon, lat: g.lat })).filter(inside), 0.03))
+      .filter((f) => f.length >= 4);
+    const interval = Number(t.interval?.split(':').reduce((a, b) => String(Number(a) * 60 + Number(b))) ?? NaN);
+    const ref = t.ref || t.name || `${t.route} ${r.id}`;
+    const route = {
+      id: `r${r.id}`, ref, name: t.name || `${t.route} ${ref}`, mode,
+      headway: interval > 0 && interval < 240 ? interval : null, stops: seq, shape,
+    };
+    // Each direction is its own relation in OSM; keep the longer variant per line.
+    const k = `${mode}:${ref}`;
+    const had = byKey.get(k);
+    if (!had || had.stops.length < seq.length) byKey.set(k, route);
+  }
+  // Name stops from the platform/stop tags we have; fall back to the route that serves them.
+  const used = new Set([...byKey.values()].flatMap((r) => r.stops));
+  const keep = stops.map((_, i) => used.has(i));
+  const remap = new Map<number, number>();
+  const kept: Transit['stops'] = [];
+  stops.forEach((s, i) => { if (keep[i]) { remap.set(i, kept.length); kept.push(s); } });
+  const routes = [...byKey.values()].map((r) => ({ ...r, stops: r.stops.map((i) => remap.get(i)!) }));
+  for (const r of routes) for (const i of r.stops) if (!kept[i].name) kept[i].name = `Stop on ${r.mode} ${r.ref}`;
+  return { source: 'OpenStreetMap route relations', stops: kept, routes };
+}
+
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/build-city.ts')) (async () => {
   const keys = process.argv.slice(2);
   for (const k of keys.length ? keys : Object.keys(CITIES)) {
     if (!isCityKey(k)) throw new Error(`unknown city ${k}`);

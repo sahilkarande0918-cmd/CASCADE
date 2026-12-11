@@ -48,3 +48,4 @@ scripts/.cache/
 .env*
 /gate-a/
 /cascade-youtube.mp4
+/linkedin-*.png

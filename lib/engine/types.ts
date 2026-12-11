@@ -34,15 +34,61 @@ export type CityNode = {
   /** Districts only. */
   pop?: number;
   popSource?: 'osm' | 'assumed';
+  /** Hospitals only, when OSM has a beds tag. */
+  beds?: number;
   osm: string;
+};
+
+/** OSM highway classes kept in the road graph, fastest first. */
+export const ROAD_CLASSES = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified'] as const;
+
+/** Everyday destinations for the mobility view. Hospitals come from `nodes`. */
+export type PlaceKind = 'school' | 'market' | 'fire_station';
+export type Place = { id: string; kind: PlaceKind; name: string; lng: number; lat: number; road: number };
+
+export type TransitMode = 'bus' | 'metro' | 'rail' | 'tram';
+export type TransitStop = {
+  id: string; name: string; lng: number; lat: number;
+  /** Nearest road junction, -1 if none within reach. */
+  road: number;
+  /** Height above nearest drainage, metres. */
+  hand: number;
+  /** wheelchair tag: 1 yes, 0 no, -1 unknown. */
+  step: 1 | 0 | -1;
+};
+export type TransitRoute = {
+  id: string; ref: string; name: string; mode: TransitMode;
+  /** Minutes between vehicles when the source says so, else null (an assumption fills it in). */
+  headway: number | null;
+  /** Indices into stops, in running order. */
+  stops: number[];
+  /** Polylines to draw, flat lng,lat pairs. */
+  shape: number[][];
+};
+export type Transit = { source: string; stops: TransitStop[]; routes: TransitRoute[] };
+
+/** A named set of failures, from the organisers' data or our own synthetic set. */
+export type FailurePreset = {
+  id: string; name: string; source: string;
+  stage?: number;
+  /** Road edge indices closed outright. */
+  closures: number[];
+  /** Transit route ids out of service. */
+  transitOff: string[];
+  /** Bridge node ids failed. */
+  bridges: string[];
+  quake?: { lng: number; lat: number; mag: number };
 };
 
 /** Road graph: junctions plus junction-to-junction segments. */
 export type RoadGraph = {
   /** [lng, lat, hand] per junction. */
   v: [number, number, number][];
-  /** [a, b, minInteriorHand (null = none), bridge node id or 'flyover' or null, flat coords lng,lat,...]. */
-  e: [number, number, number | null, string | null, number[]][];
+  /**
+   * [a, b, minInteriorHand (null = none), bridge node id or 'flyover' or null, flat coords lng,lat,...,
+   *  road class index into ROAD_CLASSES, street lighting 1 yes / 0 no / -1 unknown].
+   */
+  e: [number, number, number | null, string | null, number[], number?, number?][];
 };
 
 export type HandGrid = {
@@ -68,6 +114,9 @@ export type CityData = {
   observed: { from: string; to: string; type: Service; note: string }[];
   road: RoadGraph;
   grid: HandGrid;
+  places?: Place[];
+  transit?: Transit;
+  presets?: FailurePreset[];
 };
 
 export type Edge = {
