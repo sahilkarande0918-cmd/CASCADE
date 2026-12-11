@@ -8,9 +8,9 @@ import { deployAt, HOURS, NO_FAILURE, type DestKind, type Frame, type Metrics, t
 import { presetsFor } from '@/lib/mobility/presets';
 import type { RouteAnswer, Trip } from '@/lib/mobility/route';
 import { MAX_STAGE, type MobState } from '@/lib/mobility/state';
-import { cellOf, pondingAt, storm } from '@/lib/mobility/rain';
-import { EVENTS, replayPlaces } from '@/lib/mobility/replay';
-import { stageAt } from '@/lib/mobility/engine';
+import { pondingAt, storm } from '@/lib/mobility/rain';
+import { cellsNear, EVENTS, replayPlaces } from '@/lib/mobility/replay';
+import { destList, stageAt } from '@/lib/mobility/engine';
 import type { CityIndex } from './Mobility';
 import type { Tool } from './MobilityMap';
 
@@ -185,8 +185,10 @@ export function ReplayPanel({ city, st, a, hour, setScenario }: Ctx) {
   const rows = replayPlaces(city, ev);
   const stage = stageAt(st.s, a, hour);
   const pond = st.s.rain?.length ? pondingAt(city, st.s.rain, a, hour) : null;
+  // A neighbourhood counts as flooded when water covers the lowest tenth of its land within 500 m.
   const judged = rows.filter((r) => r.found).map((r) => {
-    const river = stage - r.hand, rainD = pond ? pond[cellOf(city, r.lng, r.lat)] : 0;
+    const river = stage - r.lowest;
+    const rainD = pond ? Math.max(0, ...cellsNear(city, r, 0.5).map((c) => pond[c])) : 0;
     return { ...r, river, rainD, hit: Math.max(river, rainD) >= 0.1 };
   });
   const loaded = JSON.stringify(st.s.rain ?? []) === JSON.stringify(ev.rain);
@@ -201,14 +203,14 @@ export function ReplayPanel({ city, st, a, hour, setScenario }: Ctx) {
           {judged.map((r) => (
             <tr key={r.label} className="border-t border-ink/10">
               <td className="py-1.5">{r.label}</td>
-              <td className="tabular py-1.5 text-right">{(r.hand + 0.1).toFixed(1)} m</td>
+              <td className="tabular py-1.5 text-right">{(r.lowest + 0.1).toFixed(1)} m</td>
               <td className={`py-1.5 text-right ${r.hit ? 'text-lagoon-ink' : 'text-signal-ink'}`}>{r.hit ? `flooded (${Math.max(r.river, r.rainD).toFixed(1)} m${r.rainD > r.river ? ', rain' : ''})` : 'dry'}</td>
             </tr>
           ))}
           {rows.filter((r) => !r.found).map((r) => <tr key={r.label} className="border-t border-ink/10"><td className="py-1.5">{r.label}</td><td colSpan={2} className="py-1.5 text-right text-muted">not in this city file</td></tr>)}
         </tbody>
       </table>
-      <p className="mt-2 text-[12px] text-muted">{ev.note} Only places reported as flooded are listed, so this checks misses, not false alarms.</p>
+      <p className="mt-2 text-[12px] text-muted">{ev.note} A neighbourhood counts as flooded when water covers the lowest tenth of its land within 500 m of its centre (the river channel itself excluded). Only places reported as flooded are listed, so this checks misses, not false alarms.</p>
       <ul className="mt-1 space-y-0.5 text-[12px]">
         {ev.sources.map((x) => <li key={x.url}><a className="underline" href={x.url} target="_blank" rel="noreferrer">{x.label}</a></li>)}
       </ul>
@@ -288,6 +290,7 @@ export function RecoveryPanel({ city, st, a, setScenario, tool, setTool, shuttle
     if (x.kind === 'pump') return `Pump ${seg(x.edge)}`;
     if (x.kind === 'bridge') return `Temporary bridge at ${city.nodes.find((n) => n.id === x.node)?.name ?? x.node}`;
     if (x.kind === 'bus') return `Replacement bus for ${city.transit?.routes.find((t) => t.id === x.route)?.name ?? x.route}`;
+    if (x.kind === 'camp') return `Relief medical camp in ${city.nodes.find((n) => n.id === x.node)?.name ?? x.node}`;
     const s = city.transit?.stops ?? [];
     const access = (k: number) => (s[k]?.step === 1 ? 'step-free' : s[k]?.step === 0 ? 'not step-free' : 'access unknown');
     return `Shuttle ${s[x.from]?.name ?? x.from} (${access(x.from)}) to ${s[x.to]?.name ?? x.to} (${access(x.to)})`;
@@ -385,11 +388,7 @@ export function MetricsPanel({ city, fresh, frameD, frameR, hasPlan, hour, a }: 
 function Inaccessible({ city, frame }: { city: CityData | null; frame: Frame }) {
   const list = useMemo(() => {
     if (!city) return [];
-    const names = [
-      ...city.nodes.filter((n) => n.kind === 'hospital' && n.road >= 0).map((n) => ({ kind: 'hospital' as DestKind, name: n.name })),
-      ...(city.places ?? []).filter((p) => p.road >= 0).map((p) => ({ kind: p.kind as DestKind, name: p.name })),
-    ];
-    return names.flatMap((x, i) => (frame.acc.destReach[i] || x.kind === 'fire_station' ? [] : [{ ...x, closed: !frame.destOpen[i] }]));
+    return destList(city).flatMap((x, i) => (frame.acc.destReach[i] || x.kind === 'fire_station' || x.camp ? [] : [{ kind: x.kind, name: x.name, closed: !frame.destOpen[i] }]));
   }, [city, frame]);
   if (!list.length) return null;
   const order: DestKind[] = ['hospital', 'school', 'market'];

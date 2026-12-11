@@ -10,7 +10,7 @@ import type { Assumptions } from '../assumptions';
 import type { CityData } from '../engine/types';
 import { ROAD_CLASSES } from '../engine/types';
 import {
-  dijkstra, driveFrom, network, NO_FAILURE, roadGraph, stateAt, TAG_RIDE, transitGraph,
+  bestExit, dijkstra, driveFrom, network, NO_FAILURE, roadGraph, stateAt, TAG_RIDE, transitGraph,
   type DestKind, type MobScenario, type Net, type State,
 } from './engine';
 
@@ -38,13 +38,13 @@ function load(city: CityData, net: Net, st: State, a: Assumptions): Crowding {
     for (const d of net.districts) {
       const trips = (d.pop * a['crowd.tripRate']) / KINDS.length;
       // Road vehicles along the fastest road route.
-      let v = d.road;
+      let v = bestExit(r.dist, d, a).v;
       if (Number.isFinite(r.dist[v])) {
         const cars = (trips * share) / a['crowd.occupancy'];
         for (let guard = 0; r.from[v] >= 0 && guard < net.nV; guard++) { vol[r.prev[v]] += cars; v = r.from[v]; }
       }
       // Riders along the fastest walk-and-transit route: count each line once per trip.
-      v = d.road;
+      v = bestExit(p.dist, d, a).v;
       if (Number.isFinite(p.dist[v])) {
         const seen = new Set<number>();
         for (let guard = 0; p.from[v] >= 0 && guard < tg.n; guard++) {

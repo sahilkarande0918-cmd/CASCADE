@@ -237,7 +237,7 @@ export default function Mobility() {
 
   return (
     <div className="relative isolate flex min-h-dvh flex-col text-ink lg:h-dvh lg:overflow-hidden">
-      <Sky fixed />
+      <Sky fixed still />
       <div className="px-4 pt-4"><NavPill action={{ href: '/dashboard', label: 'Cascade simulator' }} /></div>
       <div className="grid flex-1 grid-cols-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[330px_minmax(0,1fr)_400px]">
         <aside className="order-2 flex flex-col gap-4 lg:order-1 lg:overflow-y-auto lg:pr-1">

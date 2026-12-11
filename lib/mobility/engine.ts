@@ -27,7 +27,9 @@ export type Recovery =
   | { kind: 'bridge'; node: string }
   | { kind: 'pump'; edge: number }
   | { kind: 'shuttle'; from: number; to: number }
-  | { kind: 'bus'; route: string };
+  | { kind: 'bus'; route: string }
+  /** A relief medical camp set up inside a cut-off neighbourhood (district node id). */
+  | { kind: 'camp'; node: string };
 export type MobScenario = {
   /** Peak river stage above drainage, metres. */
   stage: number;
@@ -49,7 +51,9 @@ export const HOURS = 72;
 
 // ---- the static network ------------------------------------------------------
 
-export type Dest = { kind: DestKind; id: string; name: string; road: number; gap: number; hand: number; beds?: number };
+export type Dest = { kind: DestKind; id: string; name: string; road: number; gap: number; hand: number; beds?: number; lng: number; lat: number; camp?: string };
+/** A neighbourhood and the junctions its people can leave by (nearest first). */
+export type Home = { node: number; road: number; gap: number; pop: number; name: string; exits: { road: number; gap: number }[] };
 export type Net = {
   nV: number;
   eA: Int32Array; eB: Int32Array; len: Float64Array; cls: Uint8Array; lit: Int8Array;
@@ -61,7 +65,9 @@ export type Net = {
   deck: Float64Array;
   start: Int32Array; adj: Int32Array;
   dests: Dest[];
-  districts: { node: number; road: number; gap: number; pop: number; name: string }[];
+  districts: Home[];
+  /** City node ids, by node index. */
+  nodeIds: string[];
   bridgeHand: Map<string, number>;
   /** Grid cells under each segment, junction, place and stop, for rain ponding. */
   eCells: Int32Array[]; vCell: Int32Array; dCell: Int32Array; sCell: Int32Array;
@@ -96,21 +102,75 @@ export function network(city: CityData, a: Assumptions): Net {
   for (let i = 0; i < nE; i++) { adj[fill[eA[i]]++] = i; adj[fill[eB[i]]++] = i; }
 
   const gap = (p: { lng: number; lat: number }, r: number) => (r >= 0 ? km(p, { lng: city.road.v[r][0], lat: city.road.v[r][1] }) : Infinity);
-  const dests: Dest[] = [];
-  for (const n of city.nodes) if (n.kind === 'hospital' && n.road >= 0) dests.push({ kind: 'hospital', id: n.id, name: n.name, road: n.road, gap: gap(n, n.road), hand: n.hand, beds: n.beds });
-  for (const p of city.places ?? []) if (p.road >= 0) dests.push({ kind: p.kind, id: p.id, name: p.name, road: p.road, gap: gap(p, p.road), hand: handAt(city, p) });
-  const districts = city.nodes.flatMap((n, i) => (n.kind === 'district' && n.road >= 0
-    ? [{ node: i, road: n.road, gap: gap(n, n.road), pop: n.pop ?? a['pop.district'], name: n.name }] : []));
+  const dests = destList(city);
+  // A neighbourhood is an area, not a point: its people can leave by any of the nearest few junctions.
+  const districts: Home[] = city.nodes.flatMap((n, i) => {
+    if (n.kind !== 'district' || n.road < 0) return [];
+    const near = city.road.v.map(([x, y], r) => ({ road: r, gap: km(n, { lng: x, lat: y }) }))
+      .filter((x) => x.gap <= 1.2).sort((x, y) => x.gap - y.gap);
+    const exits: Home['exits'] = [];
+    for (const x of near) {
+      if (exits.length >= 3) break;
+      // Skip junctions right next to one already chosen: they are the same way out.
+      if (exits.some((e) => km({ lng: city.road.v[e.road][0], lat: city.road.v[e.road][1] }, { lng: city.road.v[x.road][0], lat: city.road.v[x.road][1] }) < 0.25)) continue;
+      exits.push(x);
+    }
+    if (!exits.length) exits.push({ road: n.road, gap: gap(n, n.road) });
+    return [{ node: i, road: n.road, gap: gap(n, n.road), pop: n.pop ?? a['pop.district'], name: n.name, exits }];
+  });
   const eCells = city.road.e.map(([, , , , flat]) => { const cs = new Set<number>(); for (let k = 0; k < flat.length; k += 2) cs.add(cellOf(city, flat[k], flat[k + 1])); return Int32Array.from(cs); });
   const vCell = Int32Array.from(city.road.v, ([x, y]) => cellOf(city, x, y));
   const dCell = Int32Array.from(dests, (d) => cellOf(city, city.road.v[d.road][0], city.road.v[d.road][1]));
   const sCell = Int32Array.from(city.transit?.stops ?? [], (st) => cellOf(city, st.lng, st.lat));
   const net: Net = {
     nV, eA, eB, len, cls, lit, bridge, interior, vHand: Float64Array.from(city.road.v, (v) => v[2]), deck, start, adj, dests, districts, bridgeHand,
+    nodeIds: city.nodes.map((n) => n.id),
     eCells, vCell, dCell, sCell,
   };
   netCache.set(city, net);
   return net;
+}
+
+/**
+ * Every essential place, in one fixed order used by the engine, the map and the panels:
+ * hospitals, then schools, markets and fire stations, then one possible relief camp per neighbourhood.
+ */
+const destCache = new WeakMap<CityData, Dest[]>();
+export function destList(city: CityData): Dest[] {
+  const hit = destCache.get(city);
+  if (hit) return hit;
+  const at = (r: number, p: { lng: number; lat: number }) => km(p, { lng: city.road.v[r][0], lat: city.road.v[r][1] });
+  const out: Dest[] = [];
+  for (const n of city.nodes) if (n.kind === 'hospital' && n.road >= 0) out.push({ kind: 'hospital', id: n.id, name: n.name, road: n.road, gap: at(n.road, n), hand: n.hand, beds: n.beds, lng: n.lng, lat: n.lat });
+  for (const p of city.places ?? []) if (p.road >= 0) out.push({ kind: p.kind, id: p.id, name: p.name, road: p.road, gap: at(p.road, p), hand: handAt(city, p), lng: p.lng, lat: p.lat });
+  // Camps are pitched on the highest open ground nearby, so water does not close them.
+  for (const n of city.nodes) if (n.kind === 'district' && n.road >= 0) out.push({ kind: 'hospital', id: `camp-${n.id}`, name: `Relief medical camp, ${n.name}`, road: n.road, gap: at(n.road, n), hand: Infinity, lng: n.lng, lat: n.lat, camp: n.id });
+  destCache.set(city, out);
+  return out;
+}
+
+/**
+ * Neighbourhoods with a relief camp running: people walk to it, whatever the roads are like.
+ * Maps the neighbourhood's index in net.districts to the camp's index in net.dests.
+ */
+export function campsIn(net: Net, st: State): Map<number, number> {
+  const byId = new Map(net.districts.map((d, k) => [net.nodeIds[d.node], k]));
+  const out = new Map<number, number>();
+  net.dests.forEach((d, i) => {
+    const k = d.camp && st.destOpen[i] ? byId.get(d.camp) : undefined;
+    if (k !== undefined) out.set(k, i);
+  });
+  return out;
+}
+
+/** Fastest way out of a neighbourhood given travel times to junctions: minutes and the junction used. */
+export function bestExit(dist: ArrayLike<number>, d: Home, a: Assumptions): { t: number; v: number } {
+  let t = Infinity, v = d.road;
+  for (const e of d.exits) {
+    const x = dist[e.road] + (e.gap / a['mob.accessKmh']) * 60;
+    if (x < t) { t = x; v = e.road; }
+  }
+  return { t, v };
 }
 
 /** Height above drainage at a point, from the city's grid. */
@@ -175,7 +235,8 @@ const HEADWAY_KEY = (m: TransitMode) => `headway.${m}` as keyof Assumptions;
 
 /** When each recovery action is in place, in hours from the start. */
 export function deployAt(r: Recovery, a: Assumptions): number {
-  return r.kind === 'reopen' ? a['rec.reopenHours'] : r.kind === 'bridge' ? a['rec.bridgeHours'] : r.kind === 'pump' ? a['rec.pumpHours'] : a['rec.shuttleHours'];
+  return r.kind === 'reopen' ? a['rec.reopenHours'] : r.kind === 'bridge' ? a['rec.bridgeHours'] : r.kind === 'pump' ? a['rec.pumpHours']
+    : r.kind === 'camp' ? a['rec.campHours'] : a['rec.shuttleHours'];
 }
 
 export function stageAt(s: MobScenario, a: Assumptions, h: number): number {
@@ -275,8 +336,10 @@ export function stateAt(city: CityData, s: MobScenario, a: Assumptions, h: numbe
     }
   }
 
+  const camps = new Set(active.filter((r) => r.kind === 'camp').map((r) => (r as { node: string }).node));
   const destOpen = new Uint8Array(net.dests.length);
   net.dests.forEach((d, i) => {
+    if (d.camp) { destOpen[i] = camps.has(d.camp) ? 1 : 0; return; }
     const limit = d.kind === 'hospital' ? a['depth.hospital'] : a['mob.placeDepth'];
     destOpen[i] = Math.max(stage - d.hand, pond ? pond[net.dCell[i]] : 0) < limit ? 1 : 0;
   });
@@ -556,11 +619,18 @@ export function analyse(city: CityData, net: Net, st: State, a: Assumptions): { 
   const dDrive = {} as Record<DestKind, Float32Array>;
   const avgMin = {} as Record<DestKind, number>;
   for (const k of DEST_KINDS) {
-    dDrive[k] = Float32Array.from(D, (d) => kindDist[k][d.road] + walkGap(d.gap));
+    dDrive[k] = Float32Array.from(D, (d) => bestExit(kindDist[k], d, a).t);
     avgMin[k] = wmean(D, dDrive[k]);
   }
-  const dPt = Float32Array.from(D, (d) => pt[d.road] + walkGap(d.gap));
-  const dResponse = Float32Array.from(D, (d) => response[d.road] + walkGap(d.gap));
+  // A running camp serves its own neighbourhood on foot.
+  const camps = campsIn(net, st);
+  for (const [k] of camps) {
+    const walk = (D[k].gap / a['mob.accessKmh']) * 60;
+    dDrive.hospital[k] = Math.min(dDrive.hospital[k], walk);
+  }
+  if (camps.size) avgMin.hospital = wmean(D, dDrive.hospital);
+  const dPt = Float32Array.from(D, (d, k) => (camps.has(k) ? Math.min(bestExit(pt, d, a).t, (d.gap / a['mob.accessKmh']) * 60) : bestExit(pt, d, a).t));
+  const dResponse = Float32Array.from(D, (d) => bestExit(response, d, a).t);
   const totalPop = D.reduce((s, d) => s + d.pop, 0) || 1;
   let isolated = 0, isolatedPop = 0, golden = 0, ptOk = 0;
   D.forEach((d, i) => {
@@ -571,13 +641,16 @@ export function analyse(city: CityData, net: Net, st: State, a: Assumptions): { 
 
   const open = {} as Record<DestKind, [number, number]>;
   for (const k of DEST_KINDS) open[k] = [0, 0];
-  net.dests.forEach((d, i) => { open[d.kind][1]++; if (st.destOpen[i]) open[d.kind][0]++; });
+  // Camps count only once they are set up.
+  const counted = (i: number) => !net.dests[i].camp || st.destOpen[i] === 1;
+  net.dests.forEach((d, i) => { if (!counted(i)) return; open[d.kind][1]++; if (st.destOpen[i]) open[d.kind][0]++; });
   // A place is accessible when it is open and some neighbourhood still has a road route to it.
-  const fromHomes = dijkstra(g, D.filter((d) => st.vOpen[d.road]).map((d) => [d.road, 0] as [number, number])).dist;
-  const destReach = Uint8Array.from(net.dests, (d, i) => (st.destOpen[i] && st.vOpen[d.road] && Number.isFinite(fromHomes[d.road]) ? 1 : 0));
+  const fromHomes = dijkstra(g, D.flatMap((d) => d.exits.filter((e) => st.vOpen[e.road]).map((e) => [e.road, 0] as [number, number]))).dist;
+  const campDests = new Set(camps.values());
+  const destReach = Uint8Array.from(net.dests, (d, i) => (campDests.has(i) || (st.destOpen[i] && st.vOpen[d.road] && Number.isFinite(fromHomes[d.road])) ? 1 : 0));
   const inaccessible = {} as Record<DestKind, [number, number]>;
   for (const k of DEST_KINDS) inaccessible[k] = [0, open[k][1]];
-  net.dests.forEach((d, i) => { if (!destReach[i]) inaccessible[d.kind][0]++; });
+  net.dests.forEach((d, i) => { if (counted(i) && !destReach[i]) inaccessible[d.kind][0]++; });
 
   const vHospital = Float32Array.from(kindDist.hospital);
   return {
@@ -586,7 +659,7 @@ export function analyse(city: CityData, net: Net, st: State, a: Assumptions): { 
       avgMin, ptAvgMin: wmean(D, dPt), ptReachPct: (100 * ptOk) / totalPop, goldenPct: (100 * golden) / totalPop,
       lccPct: largestComponent(g), open, inaccessible,
     },
-    acc: { vHospital, dDrive, dPt, dResponse, dHospital: Int32Array.from(D, (d) => hospDest[d.road]), destReach },
+    acc: { vHospital, dDrive, dPt, dResponse, dHospital: Int32Array.from(D, (d, k) => camps.get(k) ?? hospDest[bestExit(kindDist.hospital, d, a).v]), destReach },
     g, tg,
   };
 }

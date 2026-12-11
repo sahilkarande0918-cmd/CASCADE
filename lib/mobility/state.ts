@@ -28,6 +28,7 @@ function recovery(x: unknown): Recovery | null {
   if ((r.kind === 'reopen' || r.kind === 'pump') && int(r.edge, 1e6)) return { kind: r.kind, edge: r.edge };
   if (r.kind === 'bridge' && typeof r.node === 'string' && NODE.test(r.node)) return { kind: 'bridge', node: r.node };
   if (r.kind === 'shuttle' && int(r.from, 1e6) && int(r.to, 1e6)) return { kind: 'shuttle', from: r.from, to: r.to };
+  if (r.kind === 'camp' && typeof r.node === 'string' && NODE.test(r.node)) return { kind: 'camp', node: r.node };
   if (r.kind === 'bus' && typeof r.route === 'string' && ROUTE.test(r.route)) return { kind: 'bus', route: r.route };
   return null;
 }

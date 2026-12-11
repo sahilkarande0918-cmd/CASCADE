@@ -212,7 +212,7 @@ export default function Dashboard() {
 
   return (
     <div className="relative isolate flex min-h-dvh flex-col text-ink lg:h-dvh lg:overflow-hidden">
-      <Sky fixed />
+      <Sky fixed still />
       <div className="px-4 pt-4 print:hidden">
         <NavPill action={{ href: '/method', label: 'Read the method' }} />
       </div>

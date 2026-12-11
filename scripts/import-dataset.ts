@@ -88,8 +88,11 @@ const GTFS_MODE = (t: number): TransitMode =>
   t === 0 || (t >= 900 && t < 1000) ? 'tram' : t === 1 || (t >= 400 && t < 500) ? 'metro' : t === 2 || (t >= 100 && t < 200) ? 'rail' : 'bus';
 const secs = (s: string) => { const [h, m, x] = s.split(':').map(Number); return h * 3600 + m * 60 + (x || 0); };
 
-/** Reads a GTFS folder into our transit shape: one stop pattern (the longest trip) per route. */
-export function readGtfs(dir: string, bbox: [number, number, number, number]): Transit {
+/**
+ * Reads a GTFS folder into our transit shape: one stop pattern (the longest trip) per route.
+ * Big city feeds have thousands of bus routes; `maxBus` keeps the most frequent ones that run in the area.
+ */
+export function readGtfs(dir: string, bbox: [number, number, number, number], maxBus = 200): Transit {
   const read = (f: string) => (existsSync(join(dir, f)) ? parseCsv(readFileSync(join(dir, f), 'utf8')) : []);
   const pad = 0.01;
   const inside = (lon: number, lat: number) => lon >= bbox[0] - pad && lon <= bbox[2] + pad && lat >= bbox[1] - pad && lat <= bbox[3] + pad;
@@ -113,9 +116,13 @@ export function readGtfs(dir: string, bbox: [number, number, number, number]): T
   const shapes = new Map<string, { s: number; p: number[] }[]>();
   for (const r of read('shapes.txt')) (shapes.get(r.shape_id) ?? shapes.set(r.shape_id, []).get(r.shape_id)!).push({ s: Number(r.shape_pt_sequence), p: [Number(r.shape_pt_lon), Number(r.shape_pt_lat)] });
 
-  const out: Transit['routes'] = [];
+  const agencies = new Map(read('agency.txt').map((x) => [x.agency_id, x.agency_name]));
+  const tripsOf = new Map<string, Record<string, string>[]>();
+  for (const t of trips) (tripsOf.get(t.route_id) ?? tripsOf.set(t.route_id, []).get(t.route_id)!).push(t);
+  const freqOf = new Map(freq.map((x) => [x.trip_id, x]));
+  const out: (Transit['routes'][number] & { trips: number })[] = [];
   for (const r of routes) {
-    const rt = trips.filter((t) => t.route_id === r.route_id);
+    const rt = tripsOf.get(r.route_id) ?? [];
     let best: { trip: Record<string, string>; seq: number[] } | null = null;
     for (const trip of rt) {
       const st = (byTrip.get(trip.trip_id) ?? []).sort((a, b) => a.seq - b.seq);
@@ -124,7 +131,7 @@ export function readGtfs(dir: string, bbox: [number, number, number, number]): T
     }
     if (!best || best.seq.length < 2) continue;
     // Headway: frequencies.txt if given, else morning-peak departures (07:00 to 10:00) in one direction.
-    const f = freq.find((x) => rt.some((t) => t.trip_id === x.trip_id));
+    const f = rt.map((t) => freqOf.get(t.trip_id)).find(Boolean);
     let headway: number | null = f ? Number(f.headway_secs) / 60 : null;
     if (headway === null) {
       const dir = best.trip.direction_id;
@@ -138,11 +145,23 @@ export function readGtfs(dir: string, bbox: [number, number, number, number]): T
     const shape = pts.length >= 2 ? [pts.flat()] : [best.seq.flatMap((i) => [stops[i].lng, stops[i].lat])];
     out.push({
       id: `g${r.route_id}`, ref: r.route_short_name || r.route_id, name: r.route_long_name || r.route_short_name || r.route_id,
-      mode: GTFS_MODE(Number(r.route_type)), headway: headway && headway > 0 && headway < 240 ? Math.round(headway * 10) / 10 : null,
-      stops: best.seq, shape,
+      // Some feeds file national suburban trains as subway; a "Railway" agency that is not a metro is rail.
+      mode: GTFS_MODE(Number(r.route_type)) === 'metro' && /railways?$/i.test(agencies.get(r.agency_id) ?? '') && !/metro/i.test(agencies.get(r.agency_id) ?? '') ? 'rail' : GTFS_MODE(Number(r.route_type)), headway: headway && headway > 0 && headway < 240 ? Math.round(headway * 10) / 10 : null,
+      stops: best.seq, shape, trips: rt.length,
     });
   }
-  return { source: `GTFS (${dir})`, stops, routes: out };
+  // Keep every rail and metro line; of the buses, the most frequent that stop at least three times in the area.
+  const bus = out.filter((r) => r.mode === 'bus' && r.stops.length >= 3).sort((x, y) => y.trips - x.trips).slice(0, maxBus);
+  // Rail feeds often list every train as its own route: keep one per distinct stop pattern.
+  const seen = new Set<string>();
+  const kept = [...out.filter((r) => r.mode !== 'bus').sort((x, y) => y.trips - x.trips), ...bus]
+    .filter((r) => { const k = `${r.mode}|${[...r.stops].sort((x, y) => x - y).join(',')}`; return !seen.has(k) && (seen.add(k), true); })
+    .map(({ trips: _t, ...r }) => r);
+  // Drop stops no kept route uses, and renumber.
+  const used = new Set(kept.flatMap((r) => r.stops));
+  const remap = new Map<number, number>();
+  const keptStops = stops.filter((_, i) => used.has(i) && (remap.set(i, remap.size), true));
+  return { source: `GTFS (${dir.split(/[\\/]/).slice(-1)[0]})`, stops: keptStops, routes: kept.map((r) => ({ ...r, stops: r.stops.map((i) => remap.get(i)!) })) };
 }
 
 /** Distance in km from a point to the nearest vertex of a road edge. */

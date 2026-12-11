@@ -52,3 +52,4 @@ Cascade shows no real-world statistics. Every number on the site is a simulated 
 - Transit lines: OpenStreetMap route relations (ODbL), or a GTFS feed supplied with an imported dataset.
 - Barnes, R., Lehman, C. and Mulla, D. (2014). Priority-Flood: an optimal depression-filling and watershed-labeling algorithm for digital elevation models. *Computers & Geosciences*, 62, 117–127. Used for the rain waterlogging (blue spot) screen.
 - Past-flood checks: World Weather Attribution, India Water Portal, Deccan Chronicle, Business Standard (PTI), Citizen Matters, Down To Earth, Wikipedia and Universitat Politècnica de València, linked from the dashboard panel and `lib/mobility/replay.ts`.
+- Chennai public transport: [ChennaiGTFS](https://github.com/ungalsoththu/ChennaiGTFS) by UngalSoththu (MTC buses, CMRL metro, Southern Railway suburban), ODbL/PDDL. The 187 most frequent bus routes running in the area are kept, with all metro and rail lines.

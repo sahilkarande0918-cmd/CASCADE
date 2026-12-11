@@ -63,12 +63,36 @@ export const EVENTS: Record<string, ReplayEvent> = {
   },
 };
 
-export type ReplayRow = { label: string; found: boolean; lng: number; lat: number; hand: number };
+export type ReplayRow = { label: string; found: boolean; lng: number; lat: number; hand: number; lowest: number };
 
-/** The reported places, located in this city's data. */
-export function replayPlaces(city: CityData, ev: ReplayEvent): ReplayRow[] {
+/**
+ * The reported places, located in this city's data. A reported place is a neighbourhood, not a point,
+ * so `lowest` is the height above drainage below which its lowest tenth of land (within `radiusKm`
+ * of its marker, river channel excluded) lies: the neighbourhood floods once the river covers that.
+ */
+export function replayPlaces(city: CityData, ev: ReplayEvent, radiusKm = 0.5): ReplayRow[] {
   return ev.places.map(({ label, match }) => {
     const n = city.nodes.find((x) => match.test(x.name));
-    return n ? { label, found: true, lng: n.lng, lat: n.lat, hand: Number.isFinite(n.hand) ? n.hand : handAt(city, n) } : { label, found: false, lng: 0, lat: 0, hand: NaN };
+    if (!n) return { label, found: false, lng: 0, lat: 0, hand: NaN, lowest: NaN };
+    const hand = Number.isFinite(n.hand) ? n.hand : handAt(city, n);
+    return { label, found: true, lng: n.lng, lat: n.lat, hand, lowest: Math.min(hand, lowestNear(city, n, radiusKm)) };
   });
+}
+
+/** The ground level the lowest tenth of an area sits below, ignoring the drainage channel itself. */
+function lowestNear(city: CityData, p: { lng: number; lat: number }, rKm: number): number {
+  const xs = cellsNear(city, p, rKm).map((c) => city.grid.h[c]).filter((v) => v !== -32768 && v >= 5).map((v) => v / 10).sort((x, y) => x - y);
+  return xs.length ? xs[Math.floor(xs.length * 0.1)] : Infinity;
+}
+
+/** All grid cells within `rKm` of a point (for rain ponding near a reported place). */
+export function cellsNear(city: CityData, p: { lng: number; lat: number }, rKm: number): number[] {
+  const { bbox, nx, ny } = city.grid;
+  const cos = Math.cos((p.lat * Math.PI) / 180);
+  const out: number[] = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const lng = bbox[0] + ((i + 0.5) * (bbox[2] - bbox[0])) / nx, lat = bbox[3] - ((j + 0.5) * (bbox[3] - bbox[1])) / ny;
+    if (Math.hypot((lng - p.lng) * cos, lat - p.lat) * 111.32 <= rKm) out.push(j * nx + i);
+  }
+  return out;
 }

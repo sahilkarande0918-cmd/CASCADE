@@ -197,6 +197,7 @@ export function OptimizerPanel({ city, setScenario, busy, result, onRun }: Ctx &
     if (r.kind === 'pump') return `Pump ${name(r.edge)}`;
     if (r.kind === 'bridge') return `Temporary bridge: ${city.nodes.find((n) => n.id === r.node)?.name ?? r.node}`;
     if (r.kind === 'bus') return `Replacement bus: ${city.transit?.routes.find((x) => x.id === r.route)?.name ?? r.route}`;
+    if (r.kind === 'camp') return `Relief medical camp: ${city.nodes.find((n) => n.id === r.node)?.name ?? r.node}`;
     return 'Shuttle';
   };
   return (
@@ -225,7 +226,7 @@ export function OptimizerPanel({ city, setScenario, busy, result, onRun }: Ctx &
           ))}
         </ol>
       ) : <p className="mt-3 text-sm text-muted">Nothing in the catalogue helps this scenario: no blocked road, failed bridge, shallow flood or downed line on a route people use.</p>)}
-      <p className="mt-2 text-[12px] text-muted">Searches clearing roads, pumps, temporary bridges and replacement buses for the scenario at hour 72, greedy with lazy evaluation. Options B and C do without the best first moves.</p>
+      <p className="mt-2 text-[12px] text-muted">Searches clearing roads, pumps, temporary bridges, replacement buses and relief medical camps for the scenario at hour 72, greedy with lazy evaluation. Options B and C do without the best first moves.</p>
     </Card>
   );
 }

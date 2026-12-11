@@ -166,8 +166,11 @@ async function build(key: keyof typeof CITIES) {
   const transit = await overpass(`[out:json][timeout:180];
     relation["type"="route"]["route"~"^(bus|subway|light_rail|train|monorail|tram)$"](${bb})->.r;
     .r out body geom;node(r.r);out tags;`);
+  // A GTFS feed unpacked in scripts/.cache/gtfs/<city> replaces the partial transit mapped in OSM.
+  const gtfsDir = join(CACHE, 'gtfs', key);
+  const gtfs = existsSync(join(gtfsDir, 'stops.txt')) ? (await import('./import-dataset')).readGtfs(gtfsDir, bbox) : undefined;
   const data = await assemble({ key, name: c.name, country: c.country, center: c.center, bbox },
-    { facilities: [...facilities, ...places], roads, water, power, transit });
+    { facilities: [...facilities, ...places], roads, water, power, transit, gtfs });
   const file = join(process.cwd(), 'public', 'data', `${key}.json`);
   writeFileSync(file, JSON.stringify(data));
   console.log(`  wrote ${file} (${(JSON.stringify(data).length / 1e6).toFixed(2)} MB)`);

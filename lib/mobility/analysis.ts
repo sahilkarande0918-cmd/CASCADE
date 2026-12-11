@@ -5,7 +5,7 @@
 import type { Assumptions } from '../assumptions';
 import type { CityData } from '../engine/types';
 import {
-  BRIDGE, CLOSED, DEBRIS, deployAt, dijkstra, driveFrom, FLOOD, network, NO_FAILURE, roadGraph, stateAt, transitGraph,
+  bestExit, campsIn, BRIDGE, CLOSED, DEBRIS, deployAt, dijkstra, driveFrom, FLOOD, network, NO_FAILURE, roadGraph, stateAt, transitGraph,
   type DestKind, type Frame, type MobScenario, type Net, type Recovery, type State,
 } from './engine';
 
@@ -18,7 +18,7 @@ export function usage(net: Net, st: State, a: Assumptions): Float64Array {
   for (const [k] of WEIGHT) {
     const r = driveFrom(net, g, st, [k], a);
     for (const d of net.districts) {
-      let v = d.road;
+      let v = bestExit(r.dist, d, a).v;
       for (let guard = 0; r.from[v] >= 0 && guard < net.nV; guard++) { use[r.prev[v]] += d.pop; v = r.from[v]; }
     }
   }
@@ -26,13 +26,20 @@ export function usage(net: Net, st: State, a: Assumptions): Float64Array {
 }
 
 /** Person-hours to reach essential places, with no route counted at the isolation penalty. Lower is better. */
+/** Minutes from a neighbourhood to the nearest place, counting a running relief camp for hospital trips. */
+function homeTime(dist: Float64Array, d: Net['districts'][number], k: number, kind: DestKind, camps: Map<number, number>, a: Assumptions) {
+  const t = bestExit(dist, d, a).t;
+  return kind === 'hospital' && camps.has(k) ? Math.min(t, (d.gap / a['mob.accessKmh']) * 60) : t;
+}
+
 function roadCost(net: Net, st: State, a: Assumptions, drive = st.drive): number {
   const g = roadGraph(net, drive, st.vOpen);
   const pen = a['mob.isolationPenalty'];
+  const camps = campsIn(net, st);
   let j = 0;
   for (const [k, w] of WEIGHT) {
     const r = driveFrom(net, g, st, [k], a);
-    for (const d of net.districts) j += w * d.pop * Math.min(pen, r.dist[d.road] + (d.gap / a['mob.accessKmh']) * 60);
+    net.districts.forEach((d, i) => { j += w * d.pop * Math.min(pen, homeTime(r.dist, d, i, k, camps, a)); });
   }
   return j / 60;
 }
@@ -43,7 +50,8 @@ function ptCost(city: CityData, net: Net, st: State, a: Assumptions, g = roadGra
   net.dests.forEach((d, i) => { if (d.kind === 'hospital' && st.destOpen[i]) src.push([d.road, (d.gap / a['mob.accessKmh']) * 60]); });
   const dist = dijkstra(tg, src).dist;
   const pen = a['mob.isolationPenalty'];
-  return net.districts.reduce((j, d) => j + d.pop * Math.min(pen, dist[d.road]), 0) / 60;
+  const camps = campsIn(net, st);
+  return net.districts.reduce((j, d, i) => j + d.pop * Math.min(pen, homeTime(dist, d, i, 'hospital', camps, a)), 0) / 60;
 }
 
 // ---- hospital load (C3) -----------------------------------------------------------
@@ -77,9 +85,10 @@ export function criticality(city: CityData, s: MobScenario, a: Assumptions, onPr
   const g0 = roadGraph(net, st.drive, st.vOpen);
   const isolatedWith = (drive: Float64Array) => {
     const r = driveFrom(net, roadGraph(net, drive, st.vOpen), st, ['hospital'], a);
-    return net.districts.filter((d) => !Number.isFinite(r.dist[d.road])).length;
+    return net.districts.filter((d) => !Number.isFinite(bestExit(r.dist, d, a).t)).length;
   };
-  const iso0 = net.districts.filter((d) => !Number.isFinite(driveFrom(net, g0, st, ['hospital'], a).dist[d.road])).length;
+  const h0 = driveFrom(net, g0, st, ['hospital'], a).dist;
+  const iso0 = net.districts.filter((d) => !Number.isFinite(bestExit(h0, d, a).t)).length;
 
   const cands: Omit<Critical, 'lossHours' | 'isolates'>[] = [];
   const byBridge = new Map<string, number[]>();
@@ -224,6 +233,9 @@ export function recoveryCandidates(city: CityData, s: MobScenario, a: Assumption
   for (const b of new Set(net.bridge.filter((b, i) => b && st.reason[i] === BRIDGE) as string[])) out.push({ kind: 'bridge', node: b });
   for (const e of top((i) => st.reason[i] === FLOOD && st.depth[i] < a['road.passable'] + a['rec.pumpMetres'], 20)) out.push({ kind: 'pump', edge: e });
   (city.transit?.routes ?? []).forEach((r, i) => { if (st.route[i] === 0) out.push({ kind: 'bus', route: r.id }); });
+  // Where no road can be reopened, bring care to the people: a relief medical camp in each cut-off neighbourhood.
+  const h = driveFrom(net, roadGraph(net, st.drive, st.vOpen), st, ['hospital'], a).dist;
+  for (const d of net.districts) if (!Number.isFinite(bestExit(h, d, a).t)) out.push({ kind: 'camp', node: city.nodes[d.node].id });
   const have = new Set(s.recovery.map((r) => JSON.stringify(r)));
   return out.filter((r) => !have.has(JSON.stringify(r)));
 }
@@ -247,7 +259,8 @@ export function optimizeRecovery(city: CityData, s: MobScenario, a: Assumptions,
   const isolated = (rec: Recovery[]) => {
     const st = stateAt(city, { ...s, recovery: [...s.recovery, ...rec] }, a, h, true);
     const r = driveFrom(net, roadGraph(net, st.drive, st.vOpen), st, ['hospital'], a);
-    return net.districts.filter((d) => !Number.isFinite(r.dist[d.road])).length;
+    const camps = campsIn(net, st);
+    return net.districts.filter((d, i) => !Number.isFinite(homeTime(r.dist, d, i, 'hospital', camps, a))).length;
   };
   const j0 = cost([]);
   const first = cands.map((c, i) => ({ c, gain: j0 - cost([c]), i }));

@@ -126,6 +126,7 @@ const DEFS = {
   'rec.bridgeHours': { value: 24, label: 'Temporary bridge in place after', unit: 'h', group: 'Mobility: recovery', note: 'Bailey or modular bridge.' },
   'rec.pumpHours': { value: 2, label: 'Dewatering pump running after', unit: 'h', group: 'Mobility: recovery', note: '' },
   'rec.pumpMetres': { value: 0.4, label: 'Pump lowers water on its road by', unit: 'm', group: 'Mobility: recovery', note: 'On the road it is placed on and the roads touching it.' },
+  'rec.campHours': { value: 12, label: 'Relief medical camp running after', unit: 'h', group: 'Mobility: recovery', note: 'Army, NDRF or NGO medical camp inside a cut-off neighbourhood.' },
   'rec.shuttleHours': { value: 1, label: 'Shuttle or replacement bus running after', unit: 'h', group: 'Mobility: recovery', note: '' },
   'rec.shuttleHeadway': { value: 10, label: 'Shuttle frequency', unit: 'min', group: 'Mobility: recovery', note: '' },
 } satisfies Record<string, Meta>;

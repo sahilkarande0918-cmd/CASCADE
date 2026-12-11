@@ -55,7 +55,9 @@ describe('mobility engine', () => {
     const one = at(c, S({ closures: [0] }));
     expect(one.avgMin.hospital).toBeGreaterThan(at(c, NO_FAILURE).avgMin.hospital);
     expect(one.isolated).toBe(0);
-    const both = at(c, S({ closures: [0, 3] }));
+    // The neighbourhood can leave by junction 0 or junction 1 (its two nearest), so cutting it off
+    // takes the bridge (1-2) and the bypass's far half (4-3).
+    const both = at(c, S({ closures: [1, 4] }));
     expect(both.isolated).toBe(1);
     // The hospital, school and market at junction 3 are open but nobody can reach them.
     expect(both.inaccessible.hospital[0]).toBe(1);
@@ -242,4 +244,12 @@ test('a field report that a road is clear beats the model, but not a missing bri
   expect(st.reason[0]).toBe(0); // closed by hand, reported clear
   expect(st.reason[3]).toBe(0); // flooded in the model, reported clear
   expect(st.reason[1]).toBe(3); // the bridge is still gone
+});
+
+test('a relief medical camp brings care to a cut-off neighbourhood once it is set up', () => {
+  const c = town();
+  const s = S({ closures: [1, 4], recovery: [{ kind: 'camp', node: 'dn1' }] });
+  expect(at(c, s, A['rec.campHours'] - 1).isolated).toBe(1);
+  expect(at(c, s, A['rec.campHours']).isolated).toBe(0);
+  expect(at(c, S({ closures: [1, 4] }), 72).inaccessible.hospital[1]).toBe(1); // unused camps are not counted
 });

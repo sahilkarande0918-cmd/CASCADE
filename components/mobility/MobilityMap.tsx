@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { drawFlood } from '@/components/dashboard/CascadeMap';
 import type { CityData } from '@/lib/engine/types';
-import { BRIDGE, CLOSED, DEBRIS, FLOOD, pga, type Frame, type Quake, type Recovery } from '@/lib/mobility/engine';
+import { BRIDGE, CLOSED, DEBRIS, destList, FLOOD, pga, type Frame, type Quake, type Recovery } from '@/lib/mobility/engine';
 import type { Leg } from '@/lib/mobility/route';
 import { mapStyle } from '@/lib/mapStyle';
 import { mix, P, rgbArray } from '@/lib/palette';
@@ -159,7 +159,7 @@ export default function MobilityMap({ city, view, tool, onRoad, onBridge, onStop
         id: 'dests', type: 'circle', source: 'dests', minzoom: 11.5,
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 11.5, ['match', ['get', 'k'], 'hospital', 3.5, 2.2], 16, ['match', ['get', 'k'], 'hospital', 8, 5]],
-          'circle-color': ['case', ['==', ['get', 'open'], 0], P.signal, ['match', ['get', 'k'], 'hospital', P.coral, 'school', P.amber, 'market', P.ember, P.dusk]],
+          'circle-color': ['case', ['==', ['get', 'open'], 0], P.signal, ['match', ['get', 'k'], 'hospital', P.coral, 'camp', P.lagoon, 'school', P.amber, 'market', P.ember, P.dusk]],
           'circle-stroke-color': P.cream, 'circle-stroke-width': 1,
         },
       });
@@ -270,12 +270,12 @@ function paint(m: maplibregl.Map, cur: { city: CityData; view: MobView }, cv: HT
     prevColour.current = colourKey;
   }
   // Destinations and neighbourhoods are few enough to resend.
-  const net = f ? f : null;
-  const dests: GeoJSON.Feature[] = [];
+    const dests: GeoJSON.Feature[] = [];
   const LETTER: Record<string, string> = { hospital: 'H', school: 'S', market: 'M', fire_station: 'F' };
-  let di = 0;
-  for (const n of c.nodes) if (n.kind === 'hospital' && n.road >= 0) dests.push(point(n, { k: 'hospital', l: 'H', open: net ? net.acc.destReach[di++] : 1 }));
-  for (const p of c.places ?? []) if (p.road >= 0) dests.push(point(p, { k: p.kind, l: LETTER[p.kind], open: net ? net.acc.destReach[di++] : 1 }));
+  destList(c).forEach((d, i) => {
+    if (d.camp && !(f && f.destOpen[i])) return;
+    dests.push(point(d, { k: d.camp ? 'camp' : d.kind, l: d.camp ? '+' : LETTER[d.kind], open: f ? f.acc.destReach[i] : 1 }));
+  });
   (m.getSource('dests') as GeoJSONSource).setData({ type: 'FeatureCollection', features: dests });
 
   const districts: GeoJSON.Feature[] = [];
