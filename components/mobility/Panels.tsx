@@ -323,7 +323,7 @@ function Sparks({ fresh, hasPlan, hour }: { fresh: Timeline; hasPlan: boolean; h
   );
 }
 
-export function DistrictPanel({ city, fresh, frameD, frameR, hasPlan, district, close }: Ctx & { district: number; close: () => void }) {
+export function DistrictPanel({ city, fresh, frameD, frameR, hasPlan, district, close, a }: Ctx & { district: number; close: () => void }) {
   const ds = city?.nodes.filter((n) => n.kind === 'district' && n.road >= 0) ?? [];
   const n = ds[district];
   if (!n || !fresh || !frameD) return null;
@@ -337,7 +337,7 @@ export function DistrictPanel({ city, fresh, frameD, frameR, hasPlan, district, 
   );
   return (
     <Card title={n.name} aside={<button className={`${btn} min-h-7 text-[13px] text-muted`} onClick={close}>Close</button>}>
-      <p className="text-[13px] text-muted">Neighbourhood · {(n.pop ?? 0) ? `${n.pop!.toLocaleString('en-US')} people (OSM)` : 'population assumed'}</p>
+      <p className="text-[13px] text-muted">Neighbourhood · {n.pop ? `${n.pop.toLocaleString('en-US')} people (OSM)` : `${a['pop.district'].toLocaleString('en-US')} people (assumed)`}</p>
       <table className="mt-2 w-full text-[13px]">
         <thead><tr className="text-left text-muted"><th className="font-normal">Minutes to</th><th className="text-right font-normal">Before</th><th className="text-right font-normal">Failure</th>{hasPlan && <th className="text-right font-normal">Plan</th>}</tr></thead>
         <tbody>

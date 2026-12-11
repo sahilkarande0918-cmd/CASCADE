@@ -93,6 +93,9 @@ const DEFS = {
   // Mobility: measuring access.
   'mob.goldenMinutes': { value: 30, label: 'Emergency response target', unit: 'min', group: 'Mobility: access', note: 'Drive time from the nearest hospital or fire station.' },
   'mob.transitMinutes': { value: 60, label: 'Reachable by public transport within', unit: 'min', group: 'Mobility: access', note: 'Walk plus transit, door to door.' },
+  'mob.erPer1000': { value: 1.5, label: 'Hospital arrivals per 1,000 people per day', unit: '', group: 'Mobility: access', note: 'Emergency and urgent arrivals. Higher in a disaster; raise it to stress-test.' },
+  'mob.surgePct': { value: 50, label: 'Rise in arrivals flagged as a surge', unit: '%', group: 'Mobility: access', note: 'Compared with the same hospital on a normal day.' },
+  'mob.isolationPenalty': { value: 120, label: 'Minutes counted for someone with no route at all', unit: 'min', group: 'Mobility: access', note: 'Lets ranking and the optimizer weigh isolation against slow access.' },
   'mob.accessKmh': { value: 4.5, label: 'Last stretch from the road to the door', unit: 'km/h', group: 'Mobility: access', note: 'Walking speed for the straight-line gap between a place and its nearest junction.' },
 
   // Mobility: recovery actions and when they take effect.

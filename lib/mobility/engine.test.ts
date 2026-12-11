@@ -134,3 +134,37 @@ describe('route finder', async () => {
     expect(cut.pt).not.toBeNull();
   });
 });
+
+describe('city response', async () => {
+  const { criticality, detours, hospitalLoad, optimizeRecovery } = await import('./analysis');
+  test('the bridge and the main line rank as the most critical links', () => {
+    const c = town();
+    const list = criticality(c, NO_FAILURE, A);
+    expect(list[0].kind === 'bridge' || list[0].edges.some((e) => e <= 2)).toBe(true);
+    expect(list.every((x, i) => i === 0 || list[i - 1].lossHours >= x.lossHours)).toBe(true);
+  });
+
+  test('a closed main road gets barricades and a detour over the bypass', () => {
+    const c = town();
+    const d = detours(c, S({ closures: [0] }), A, 72, false);
+    expect(d).toHaveLength(1);
+    expect(d[0].reason).toBe('closed');
+    expect(d[0].extraMin).toBeGreaterThan(0);
+    expect(d[0].barricades.length).toBeGreaterThan(0);
+  });
+
+  test('hospital load: everyone who can reach a hospital is counted once', () => {
+    const c = town();
+    const t = timeline(c, NO_FAILURE, A);
+    const load = hospitalLoad(network(c, A), t.baseline, A);
+    expect(load.reduce((s, x) => s + x, 0)).toBeCloseTo((1000 * A['mob.erPer1000']) / 1000, 6);
+  });
+
+  test('the optimizer finds the temporary bridge that ends the isolation', () => {
+    const c = town();
+    const r = optimizeRecovery(c, S({ stage: 1, bridges: ['bw1'] }), A, 2);
+    expect(r.options[0].actions[0]).toEqual({ kind: 'bridge', node: 'bw1' });
+    expect(r.options[0].isolatedAfter).toBe(0);
+    expect(r.options[0].gainHours).toBeGreaterThan(0);
+  });
+});

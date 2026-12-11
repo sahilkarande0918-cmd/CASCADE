@@ -86,9 +86,9 @@ export type RoadGraph = {
   v: [number, number, number][];
   /**
    * [a, b, minInteriorHand (null = none), bridge node id or 'flyover' or null, flat coords lng,lat,...,
-   *  road class index into ROAD_CLASSES, street lighting 1 yes / 0 no / -1 unknown].
+   *  road class index into ROAD_CLASSES, street lighting 1 yes / 0 no / -1 unknown, street name or ''].
    */
-  e: [number, number, number | null, string | null, number[], number?, number?][];
+  e: [number, number, number | null, string | null, number[], number?, number?, string?][];
 };
 
 export type HandGrid = {

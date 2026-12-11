@@ -310,7 +310,8 @@ export async function assemble(
       const coords = g.slice(start, i + 1).flatMap((p) => [r5(p.lng), r5(p.lat)]);
       const cls = ROAD_CLASSES.indexOf((w.tags?.highway ?? 'unclassified').replace(/_link$/, '') as (typeof ROAD_CLASSES)[number]);
       const lit = w.tags?.lit === 'yes' ? 1 : w.tags?.lit === 'no' ? 0 : -1;
-      road.e.push([junction(ids[start], g[start]), junction(ids[i], g[i]), minH, bridgeOf.get(w.id) ?? null, coords, Math.max(0, cls), lit]);
+      const name = w.tags?.['name:en'] || w.tags?.name || w.tags?.ref || '';
+      road.e.push([junction(ids[start], g[start]), junction(ids[i], g[i]), minH, bridgeOf.get(w.id) ?? null, coords, Math.max(0, cls), lit, name]);
       start = i;
     }
   }

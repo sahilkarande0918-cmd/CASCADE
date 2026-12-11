@@ -19,12 +19,12 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done.
 
 ## Priority 2: core mobility story
 
-- [ ] **C1. Golden-hour emergency coverage.** Travel time from every hospital and fire station, hour by hour. People outside 30 minutes.
-- [ ] **C2. Cut-off neighbourhood timeline.** When each ward becomes a road island, how many people are stranded, and an evacuate-by clock.
-- [ ] **C3. Hospital overload.** Patients redirect to the next reachable hospital. Flag hospitals pushed past capacity (an editable assumption).
-- [ ] **C4. Road, bridge and transit-link criticality ranking.** Which single link costs the most access if lost. This also covers the brief's bonus "ranked list of links worth strengthening".
-- [ ] **C5. Detours and barricade plan.** For each blocked link: barricade points, detour route, and an advisory traffic police can use.
-- [ ] **C6. Mobility repair optimizer.** Given a budget of pumps, temporary bridges, road raising or extra buses, find where to place them to restore the most access.
+- [x] **C1. Golden-hour emergency coverage.** Travel time from every hospital and fire station, hour by hour. People outside 30 minutes.
+- [x] **C2. Cut-off neighbourhood timeline.** When each ward becomes a road island, how many people are stranded, and an evacuate-by clock.
+- [x] **C3. Hospital overload.** Patients redirect to the next reachable hospital. Flag hospitals whose arrivals surge against a normal day (bed counts are almost never in OSM, so the surge threshold is the editable assumption).
+- [x] **C4. Road, bridge and transit-link criticality ranking.** Which single link costs the most access if lost. This also covers the brief's bonus "ranked list of links worth strengthening".
+- [x] **C5. Detours and barricade plan.** For each blocked link: barricade points, detour route, and an advisory traffic police can use.
+- [x] **C6. Mobility repair optimizer.** Given a budget of pumps, temporary bridges, road raising or extra buses, find where to place them to restore the most access.
 
 ## Priority 3: bonus items from the brief
 

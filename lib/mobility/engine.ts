@@ -326,36 +326,45 @@ export function buildGraph(n: number, arcs: { from: number; to: number; w: numbe
   return { n, start, to, w, tag };
 }
 
-/** Multi-source Dijkstra. `prev` holds the arc used to reach each node (its tag), -1 at sources. */
+/**
+ * Multi-source Dijkstra. `prev` holds the arc used to reach each node (its tag), -1 at sources;
+ * `from` the node it came from; `src` which source (index into `sources`) it is nearest to.
+ */
 export function dijkstra(g: Graph, sources: [number, number][], target = -1) {
   const dist = new Float64Array(g.n).fill(Infinity);
   const prev = new Int32Array(g.n).fill(-1);
   const from = new Int32Array(g.n).fill(-1);
+  const src = new Int32Array(g.n).fill(-1);
   const heap = new MinHeap();
-  for (const [s, c] of sources) if (c < dist[s]) { dist[s] = c; heap.push(c, s); }
+  sources.forEach(([s, c], i) => { if (c < dist[s]) { dist[s] = c; src[s] = i; heap.push(c, s); } });
   while (heap.size) {
     const [d, u] = heap.pop();
     if (d > dist[u]) continue;
     if (u === target) break;
     for (let k = g.start[u]; k < g.start[u + 1]; k++) {
       const v = g.to[k], nd = d + g.w[k];
-      if (nd < dist[v]) { dist[v] = nd; prev[v] = g.tag[k]; from[v] = u; heap.push(nd, v); }
+      if (nd < dist[v]) { dist[v] = nd; prev[v] = g.tag[k]; from[v] = u; src[v] = src[u]; heap.push(nd, v); }
     }
   }
-  return { dist, prev, from };
+  return { dist, prev, from, src };
 }
 
 /** Road graph for driving (or walking): both directions of every open segment. Tag = segment index. */
 export function roadGraph(net: Net, cost: Float64Array, vOpen?: Uint8Array): Graph {
-  const arcs: { from: number; to: number; w: number; tag: number }[] = [];
-  for (let i = 0; i < net.eA.length; i++) {
-    const w = cost[i];
-    if (!Number.isFinite(w)) continue;
+  const n = net.nV, m = net.eA.length;
+  const ok = (i: number) => Number.isFinite(cost[i]) && (!vOpen || (vOpen[net.eA[i]] && vOpen[net.eB[i]]));
+  const start = new Int32Array(n + 1);
+  for (let i = 0; i < m; i++) if (ok(i)) { start[net.eA[i] + 1]++; start[net.eB[i] + 1]++; }
+  for (let v = 0; v < n; v++) start[v + 1] += start[v];
+  const fill = start.slice(0, n);
+  const to = new Int32Array(start[n]), w = new Float64Array(start[n]), tag = new Int32Array(start[n]);
+  for (let i = 0; i < m; i++) {
+    if (!ok(i)) continue;
     const x = net.eA[i], y = net.eB[i];
-    if (vOpen && (!vOpen[x] || !vOpen[y])) continue;
-    arcs.push({ from: x, to: y, w, tag: i }, { from: y, to: x, w, tag: i });
+    let k = fill[x]++; to[k] = y; w[k] = cost[i]; tag[k] = i;
+    k = fill[y]++; to[k] = x; w[k] = cost[i]; tag[k] = i;
   }
-  return buildGraph(net.nV, arcs);
+  return { n, start, to, w, tag };
 }
 
 // ---- public transport -------------------------------------------------------------------
@@ -422,14 +431,17 @@ export function transitGraph(city: CityData, net: Net, st: State, a: Assumptions
   return { ...g, nodeRoute: Int32Array.from(nodeRoute), nodeStop: Int32Array.from(nodeStop), broken };
 }
 
-/** Drive minutes between two junctions on the current network, memoised per state. */
+/** Drive minutes between two junctions on the current network, memoised per road graph. */
+const busMemo = new WeakMap<Graph, Map<number, Float64Array>>();
 function busTimer(g: Graph) {
-  const memo = new Map<number, Float64Array>();
+  let memo = busMemo.get(g);
+  if (!memo) busMemo.set(g, (memo = new Map()));
+  const m = memo;
   return (x: number, y: number) => {
     if (x < 0 || y < 0) return Infinity;
     if (x === y) return 0.5;
-    let d = memo.get(x);
-    if (!d) { d = dijkstra(g, [[x, 0]]).dist; memo.set(x, d); }
+    let d = m.get(x);
+    if (!d) { d = dijkstra(g, [[x, 0]]).dist; m.set(x, d); }
     return d[y];
   };
 }
@@ -463,15 +475,20 @@ export type Access = {
   dDrive: Record<DestKind, Float32Array>;
   dPt: Float32Array;
   dResponse: Float32Array;
+  /** Per neighbourhood: index into net.dests of the hospital its people would go to, -1 if none. */
+  dHospital: Int32Array;
 };
 
 /** Drive minutes from the nearest open place of `kinds` to every junction. */
 export function driveFrom(net: Net, g: Graph, st: State, kinds: DestKind[], a: Assumptions) {
-  const src: [number, number][] = [];
+  const src: [number, number][] = [], ids: number[] = [];
   net.dests.forEach((d, i) => {
-    if (kinds.includes(d.kind) && st.destOpen[i] && st.vOpen[d.road]) src.push([d.road, (d.gap / a['mob.accessKmh']) * 60]);
+    if (kinds.includes(d.kind) && st.destOpen[i] && st.vOpen[d.road]) { src.push([d.road, (d.gap / a['mob.accessKmh']) * 60]); ids.push(i); }
   });
-  return dijkstra(g, src);
+  const r = dijkstra(g, src);
+  /** Per node: index into net.dests of the nearest open place, -1 if none. */
+  const dest = Int32Array.from(r.src, (s) => (s >= 0 ? ids[s] : -1));
+  return { ...r, dest };
 }
 
 export function analyse(city: CityData, net: Net, st: State, a: Assumptions): { m: Metrics; acc: Access; g: Graph; tg: TransitGraph } {
@@ -479,7 +496,12 @@ export function analyse(city: CityData, net: Net, st: State, a: Assumptions): { 
   const tg = transitGraph(city, net, st, a, g);
   const D = net.districts;
   const kindDist = {} as Record<DestKind, Float64Array>;
-  for (const k of DEST_KINDS) kindDist[k] = driveFrom(net, g, st, [k], a).dist;
+  let hospDest = new Int32Array(0);
+  for (const k of DEST_KINDS) {
+    const r = driveFrom(net, g, st, [k], a);
+    kindDist[k] = r.dist;
+    if (k === 'hospital') hospDest = r.dest;
+  }
   const response = driveFrom(net, g, st, ['hospital', 'fire_station'], a).dist;
   const hospSrc: [number, number][] = [];
   net.dests.forEach((d, i) => { if (d.kind === 'hospital' && st.destOpen[i]) hospSrc.push([d.road, (d.gap / a['mob.accessKmh']) * 60]); });
@@ -529,7 +551,7 @@ export function analyse(city: CityData, net: Net, st: State, a: Assumptions): { 
       avgMin, ptAvgMin: wmean(D, dPt), ptReachPct: (100 * ptOk) / totalPop, goldenPct: (100 * golden) / totalPop,
       lccPct: largestComponent(g), open,
     },
-    acc: { vHospital, dDrive, dPt, dResponse },
+    acc: { vHospital, dDrive, dPt, dResponse, dHospital: Int32Array.from(D, (d) => hospDest[d.road]) },
     g, tg,
   };
 }

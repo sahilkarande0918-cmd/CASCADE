@@ -15,6 +15,9 @@ import type { MobView, Tool } from './MobilityMap';
 import { radiusFor } from './MobilityMap';
 import { P } from '@/lib/palette';
 import { DistrictPanel, FailurePanel, MetricsPanel, RecoveryPanel, RoutePanel, ToolBar, TransitPanel, type Ctx } from './Panels';
+import { CoveragePanel, CriticalPanel, CutOffPanel, DetourPanel, HospitalPanel, OptimizerPanel } from './Response';
+import type { Critical, Detour, PlanOption } from '@/lib/mobility/analysis';
+import type { Overlay } from './MobilityMap';
 
 const MobilityMap = dynamic(() => import('./MobilityMap'), {
   ssr: false,
@@ -44,11 +47,15 @@ export default function Mobility() {
   const [route, setRoute] = useState<{ r: { before: RouteAnswer; during: RouteAnswer; after: RouteAnswer }; key: string } | null>(null);
   const [showTrip, setShowTrip] = useState<'before' | 'during' | 'after'>('during');
   const [shuttleFrom, setShuttleFrom] = useState<number | null>(null);
-  const lanes = useRef<{ tl: Lane; route: Lane } | null>(null);
+  const lanes = useRef<{ tl: Lane; route: Lane; crit: Lane; det: Lane; opt: Lane } | null>(null);
+  const [crit, setCrit] = useState<{ list: Critical[] | null; busy: number | null; key: string }>({ list: null, busy: null, key: '' });
+  const [det, setDet] = useState<{ list: Detour[]; key: string } | null>(null);
+  const [opt, setOpt] = useState<{ r: { options: PlanOption[]; evaluated: number; candidates: number } | null; busy: number | null; key: string }>({ r: null, busy: null, key: '' });
+  const [highlight, setHighlight] = useState<Overlay[]>([]);
   const mapRef = useRef<maplibregl.Map | null>(null);
 
   useEffect(() => {
-    lanes.current = { tl: new Lane(mobilityWorker), route: new Lane(mobilityWorker) };
+    lanes.current = { tl: new Lane(mobilityWorker), route: new Lane(mobilityWorker), crit: new Lane(mobilityWorker), det: new Lane(mobilityWorker), opt: new Lane(mobilityWorker) };
     const l = lanes.current;
     return () => Object.values(l).forEach((x) => x.dispose());
   }, []);
@@ -101,6 +108,39 @@ export default function Mobility() {
     return () => clearTimeout(id);
   }, [origin, city, st.s, a, hour, destKind, routeKey]);
 
+  const [mapWorld, setMapWorld] = useState<'disrupted' | 'recovered'>('recovered');
+  const hasPlan = st.s.recovery.length > 0;
+  const withPlan = mapWorld === 'recovered' && hasPlan;
+  const detKey = city ? JSON.stringify([runKey, hour, withPlan]) : '';
+  useEffect(() => {
+    if (!city || !lanes.current) return;
+    const id = setTimeout(() => {
+      lanes.current!.det.send({ type: 'detours', city: city.key, s: st.s, a, h: hour, rec: withPlan }, (msg) => {
+        if (msg.type === 'detours') setDet({ list: msg.list, key: detKey });
+      });
+    }, 300);
+    return () => clearTimeout(id);
+  }, [city, st.s, a, hour, withPlan, detKey]);
+
+  const runCriticality = () => {
+    if (!city || !lanes.current) return;
+    setCrit({ list: null, busy: 0, key: runKey });
+    lanes.current.crit.send({ type: 'criticality', city: city.key, s: st.s, a }, (msg) => {
+      if (msg.type === 'progress') setCrit((c) => ({ ...c, busy: msg.f }));
+      else if (msg.type === 'criticality') setCrit({ list: msg.list, busy: null, key: runKey });
+      else if (msg.type === 'error') { setCrit({ list: null, busy: null, key: '' }); setError(msg.message); }
+    });
+  };
+  const runOptimizer = (k: number) => {
+    if (!city || !lanes.current) return;
+    setOpt({ r: null, busy: 0, key: runKey });
+    lanes.current.opt.send({ type: 'optimize', city: city.key, s: st.s, a, k }, (msg) => {
+      if (msg.type === 'progress') setOpt((o) => ({ ...o, busy: msg.f }));
+      else if (msg.type === 'optimize') setOpt({ r: { options: msg.options, evaluated: msg.evaluated, candidates: msg.candidates }, busy: null, key: runKey });
+      else if (msg.type === 'error') { setOpt({ r: null, busy: null, key: '' }); setError(msg.message); }
+    });
+  };
+
   useEffect(() => {
     if (!playing) return;
     const id = setInterval(() => setHour((h) => { if (h >= HOURS) { setPlaying(false); return h; } return h + 1; }), 180);
@@ -116,9 +156,7 @@ export default function Mobility() {
   const fresh = tl && tl.key === runKey ? tl.t : null;
   const frameD = fresh ? fresh.frames[fresh.disrupted[hour]] : null;
   const frameR = fresh ? fresh.frames[fresh.recovered[hour]] : null;
-  const hasPlan = st.s.recovery.length > 0;
-  const [mapWorld, setMapWorld] = useState<'disrupted' | 'recovered'>('recovered');
-  const shown = mapWorld === 'recovered' && hasPlan ? frameR : frameD;
+  const shown = withPlan ? frameR : frameD;
 
   const toggleRecovery = (r: Recovery) => setScenario((s) => {
     const k = JSON.stringify(r);
@@ -156,7 +194,8 @@ export default function Mobility() {
     closures: st.s.closures, bridgesFailed: st.s.bridges, recovery: st.s.recovery,
     legs: trip ? [...(trip.pt?.legs ?? []), ...(showTrip === 'before' ? [] : [])] : [],
     origin: origin ? [origin.lng, origin.lat] : null,
-    selectedDistrict: district, overlays: trip?.drive ? [{ kind: 'line', coords: trip.drive.legs[0].coords, color: P.coral, width: 3 }] : [],
+    selectedDistrict: district,
+    overlays: [...highlight, ...(trip?.drive ? [{ kind: 'line' as const, coords: trip.drive.legs[0].coords, color: P.coral, width: 3 }] : [])],
     roadColour: 'time', load: null,
   };
 
@@ -193,6 +232,9 @@ export default function Mobility() {
               </div>
             </div>
             <Legend />
+            {highlight.length > 0 && (
+              <button className="absolute bottom-10 right-14 rounded-full bg-cream/90 px-3 py-1.5 text-[13px] shadow" onClick={() => setHighlight([])}>Clear highlight</button>
+            )}
           </div>
           <div className="bg-cream/85 px-4 py-3 backdrop-blur-xl">
             <div className="flex items-center gap-3">
@@ -209,6 +251,12 @@ export default function Mobility() {
         <aside className="order-3 flex flex-col gap-4 lg:overflow-y-auto lg:pl-1">
           <MetricsPanel {...ctx} />
           {district >= 0 && <DistrictPanel {...ctx} district={district} close={() => setDistrict(-1)} />}
+          <OptimizerPanel {...ctx} busy={opt.busy} result={opt.key === runKey ? opt.r : null} onRun={runOptimizer} />
+          <CutOffPanel {...ctx} />
+          <CoveragePanel {...ctx} />
+          <HospitalPanel {...ctx} />
+          <DetourPanel {...ctx} list={det && det.key === detKey ? det.list : null} highlight={setHighlight} />
+          <CriticalPanel {...ctx} busy={crit.busy} list={crit.key === runKey ? crit.list : null} onRun={runCriticality} highlight={setHighlight} />
           <RoutePanel {...ctx} origin={origin} pick={() => setTool('route')} destKind={destKind} setDestKind={setDestKind}
             answer={route && route.key === routeKey ? route.r : null} showTrip={showTrip} setShowTrip={setShowTrip} clear={() => { setOrigin(null); setRoute(null); }} />
         </aside>

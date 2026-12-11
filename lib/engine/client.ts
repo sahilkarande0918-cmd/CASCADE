@@ -1,7 +1,7 @@
 import type { Request } from './worker';
 import type { MobRequest } from '../mobility/worker';
 
-const TERMINAL = new Set(['mc', 'fragility', 'optimize', 'compare', 'timeline', 'route', 'error']);
+const TERMINAL = new Set(['mc', 'fragility', 'optimize', 'compare', 'timeline', 'route', 'criticality', 'detours', 'error']);
 const engine = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 export const mobilityWorker = () => new Worker(new URL('../mobility/worker.ts', import.meta.url), { type: 'module' });
 
