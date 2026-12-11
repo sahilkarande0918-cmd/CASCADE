@@ -28,7 +28,7 @@ const k1 = (x: number) => (x >= 100 ? Math.round(x).toLocaleString('en-US') : x.
 
 // ---- small building blocks --------------------------------------------------
 
-function Card({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
+export function Card({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <section className="shrink-0 rounded-3xl bg-cream/80 p-5 shadow-[0_10px_40px_-20px_color-mix(in_oklab,var(--ink)_30%,transparent)] backdrop-blur-xl">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -40,9 +40,9 @@ function Card({ title, children, aside }: { title: string; children: ReactNode; 
   );
 }
 
-const btn = 'inline-flex min-h-9 items-center justify-center rounded-full px-3 text-sm transition-colors disabled:opacity-40';
-const btnPrimary = `${btn} bg-amber font-medium text-ink hover:bg-ember active:scale-[0.97]`;
-const btnGhost = `${btn} bg-surface text-ink hover:bg-surface-2 active:scale-[0.97]`;
+export const btn = 'inline-flex min-h-9 items-center justify-center rounded-full px-3 text-sm transition-colors disabled:opacity-40';
+export const btnPrimary = `${btn} bg-amber font-medium text-ink hover:bg-ember active:scale-[0.97]`;
+export const btnGhost = `${btn} bg-surface text-ink hover:bg-surface-2 active:scale-[0.97]`;
 
 function Badge({ prov }: { prov: Edge['provenance'] }) {
   const c = prov === 'observed' ? 'bg-lagoon/25 text-lagoon-ink' : prov === 'user-set' ? 'bg-amber/30 text-amber-ink' : 'bg-dusk/15 text-dusk';

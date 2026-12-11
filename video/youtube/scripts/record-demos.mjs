@@ -1,7 +1,7 @@
 // Records the live Cascade site in real time, driven to match what the speakers
 // say. Each demo logs when its first visible frame ("start") happened so the
 // composition can trim to it. Usage: node scripts/record-demos.mjs [a|b|c]
-import { mkdirSync, readdirSync, renameSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 

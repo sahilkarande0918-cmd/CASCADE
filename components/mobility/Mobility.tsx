@@ -1,0 +1,229 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type * as maplibregl from 'maplibre-gl';
+import NavPill from '@/components/NavPill';
+import Sky from '@/components/Sky';
+import { Lane, mobilityWorker } from '@/lib/engine/client';
+import type { CityData } from '@/lib/engine/types';
+import { km } from '@/lib/engine/infer';
+import { HOURS, stageAt, type DestKind, type Recovery, type Timeline } from '@/lib/mobility/engine';
+import type { RouteAnswer } from '@/lib/mobility/route';
+import { decodeMob, encodeMob, initialMob, mobAssumptions, type MobState } from '@/lib/mobility/state';
+import type { MobView, Tool } from './MobilityMap';
+import { radiusFor } from './MobilityMap';
+import { P } from '@/lib/palette';
+import { DistrictPanel, FailurePanel, MetricsPanel, RecoveryPanel, RoutePanel, ToolBar, TransitPanel, type Ctx } from './Panels';
+
+const MobilityMap = dynamic(() => import('./MobilityMap'), {
+  ssr: false,
+  loading: () => <div className="grid h-full place-items-center text-muted">Loading map…</div>,
+});
+
+export type CityIndex = { key: string; name: string; country: string }[];
+
+export default function Mobility() {
+  const [st, setSt] = useState<MobState>(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('cascade:mobility'); } catch {}
+    return decodeMob(location.hash) ?? (saved ? decodeMob(saved) : null) ?? initialMob();
+  });
+  const [cities, setCities] = useState<CityIndex>([]);
+  const [loaded, setLoaded] = useState<CityData | null>(null);
+  const [cityError, setCityError] = useState<string | null>(null);
+  const [tl, setTl] = useState<{ t: Timeline; key: string } | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [hour, setHour] = useState(HOURS);
+  const [playing, setPlaying] = useState(false);
+  const [tool, setTool] = useState<Tool>('inspect');
+  const [district, setDistrict] = useState(-1);
+  const [origin, setOrigin] = useState<{ v: number; lng: number; lat: number } | null>(null);
+  const [destKind, setDestKind] = useState<DestKind>('hospital');
+  const [route, setRoute] = useState<{ r: { before: RouteAnswer; during: RouteAnswer; after: RouteAnswer }; key: string } | null>(null);
+  const [showTrip, setShowTrip] = useState<'before' | 'during' | 'after'>('during');
+  const [shuttleFrom, setShuttleFrom] = useState<number | null>(null);
+  const lanes = useRef<{ tl: Lane; route: Lane } | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+
+  useEffect(() => {
+    lanes.current = { tl: new Lane(mobilityWorker), route: new Lane(mobilityWorker) };
+    const l = lanes.current;
+    return () => Object.values(l).forEach((x) => x.dispose());
+  }, []);
+
+  useEffect(() => {
+    fetch('/data/index.json').then((r) => r.json()).then(setCities).catch(() => setCities([]));
+  }, []);
+
+  useEffect(() => {
+    const h = encodeMob(st);
+    history.replaceState(null, '', `#${h}`);
+    try { localStorage.setItem('cascade:mobility', h); } catch {}
+  }, [st]);
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/data/${st.city}.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((d: CityData) => { if (live) { setLoaded(d); setCityError(null); } })
+      .catch((e) => live && setCityError(String(e.message ?? e)));
+    return () => { live = false; };
+  }, [st.city]);
+  const city = loaded?.key === st.city ? loaded : null;
+  const a = useMemo(() => mobAssumptions(st), [st]);
+  const runKey = city ? JSON.stringify([city.key, st.s, st.a]) : '';
+
+  useEffect(() => {
+    if (!city || !lanes.current) return;
+    const id = setTimeout(() => {
+      setProgress(0);
+      lanes.current!.tl.send({ type: 'timeline', city: city.key, s: st.s, a }, (msg) => {
+        if (msg.type === 'progress') setProgress(msg.f);
+        else if (msg.type === 'timeline') { setTl({ t: msg.t, key: runKey }); setError(null); setProgress(1); }
+        else if (msg.type === 'error') setError(msg.message);
+      });
+    }, 150);
+    return () => clearTimeout(id);
+  }, [city, st.s, a, runKey]);
+
+  // The route finder follows the origin, destination kind, hour and scenario.
+  const routeKey = origin && city ? JSON.stringify([runKey, origin.v, destKind, hour]) : '';
+  useEffect(() => {
+    if (!origin || !city || !lanes.current) return;
+    const id = setTimeout(() => {
+      lanes.current!.route.send({ type: 'route', city: city.key, s: st.s, a, h: hour, origin: origin.v, kind: destKind }, (msg) => {
+        if (msg.type === 'route') setRoute({ r: { before: msg.before, during: msg.during, after: msg.after }, key: routeKey });
+        else if (msg.type === 'error') setError(msg.message);
+      });
+    }, 200);
+    return () => clearTimeout(id);
+  }, [origin, city, st.s, a, hour, destKind, routeKey]);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(() => setHour((h) => { if (h >= HOURS) { setPlaying(false); return h; } return h + 1; }), 180);
+    return () => clearInterval(id);
+  }, [playing]);
+
+  const update = useCallback((f: (s: MobState) => MobState) => setSt((s) => f(s)), []);
+  const setScenario = useCallback((f: (s: MobState['s']) => MobState['s']) => update((x) => ({ ...x, s: f(x.s) })), [update]);
+  const setCityKey = (key: string) => {
+    setSt(initialMob(key)); setTl(null); setRoute(null); setOrigin(null); setDistrict(-1); setHour(HOURS);
+  };
+
+  const fresh = tl && tl.key === runKey ? tl.t : null;
+  const frameD = fresh ? fresh.frames[fresh.disrupted[hour]] : null;
+  const frameR = fresh ? fresh.frames[fresh.recovered[hour]] : null;
+  const hasPlan = st.s.recovery.length > 0;
+  const [mapWorld, setMapWorld] = useState<'disrupted' | 'recovered'>('recovered');
+  const shown = mapWorld === 'recovered' && hasPlan ? frameR : frameD;
+
+  const toggleRecovery = (r: Recovery) => setScenario((s) => {
+    const k = JSON.stringify(r);
+    return { ...s, recovery: s.recovery.some((x) => JSON.stringify(x) === k) ? s.recovery.filter((x) => JSON.stringify(x) !== k) : [...s.recovery, r].slice(0, 40) };
+  });
+
+  const onRoad = (edge: number) => {
+    if (tool === 'close') setScenario((s) => ({ ...s, closures: s.closures.includes(edge) ? s.closures.filter((x) => x !== edge) : [...s.closures, edge].slice(0, 500) }));
+    else if (tool === 'reopen') toggleRecovery({ kind: 'reopen', edge });
+    else if (tool === 'pump') toggleRecovery({ kind: 'pump', edge });
+  };
+  const onBridge = (id: string) => {
+    if (tool === 'bridge') setScenario((s) => ({ ...s, bridges: s.bridges.includes(id) ? s.bridges.filter((x) => x !== id) : [...s.bridges, id] }));
+    else if (tool === 'tempbridge') toggleRecovery({ kind: 'bridge', node: id });
+  };
+  const onStop = (i: number) => {
+    if (shuttleFrom === null) setShuttleFrom(i);
+    else { if (i !== shuttleFrom) toggleRecovery({ kind: 'shuttle', from: shuttleFrom, to: i }); setShuttleFrom(null); }
+  };
+  const onPoint = (lng: number, lat: number) => {
+    if (!city) return;
+    if (tool === 'quake') setScenario((s) => ({ ...s, quake: { lng, lat, mag: s.quake?.mag ?? 6.3 } }));
+    if (tool === 'route') {
+      let best = Infinity, v = -1;
+      city.road.v.forEach(([x, y], i) => { const d = km({ lng, lat }, { lng: x, lat: y }); if (d < best) { best = d; v = i; } });
+      if (v >= 0) setOrigin({ v, lng: city.road.v[v][0], lat: city.road.v[v][1] });
+    }
+  };
+
+  const stage = stageAt(st.s, a, hour);
+  const trip = route && route.key === routeKey ? route.r[showTrip] : null;
+  const view: MobView = {
+    frame: shown, stage, quake: st.s.quake,
+    quakeRings: st.s.quake ? [radiusFor(st.s.quake.mag, a['quake.bridgePga']), radiusFor(st.s.quake.mag, a['quake.roadPga'])] : [],
+    closures: st.s.closures, bridgesFailed: st.s.bridges, recovery: st.s.recovery,
+    legs: trip ? [...(trip.pt?.legs ?? []), ...(showTrip === 'before' ? [] : [])] : [],
+    origin: origin ? [origin.lng, origin.lat] : null,
+    selectedDistrict: district, overlays: trip?.drive ? [{ kind: 'line', coords: trip.drive.legs[0].coords, color: P.coral, width: 3 }] : [],
+    roadColour: 'time', load: null,
+  };
+
+  const ctx: Ctx = { city, st, a, update, setScenario, hour, fresh, frameD, frameR, hasPlan };
+
+  return (
+    <div className="relative isolate flex min-h-dvh flex-col text-ink lg:h-dvh lg:overflow-hidden">
+      <Sky fixed />
+      <div className="px-4 pt-4"><NavPill action={{ href: '/dashboard', label: 'Cascade simulator' }} /></div>
+      <div className="grid flex-1 grid-cols-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[330px_minmax(0,1fr)_400px]">
+        <aside className="order-2 flex flex-col gap-4 lg:order-1 lg:overflow-y-auto lg:pr-1">
+          <FailurePanel {...ctx} cities={cities} setCityKey={setCityKey} tool={tool} setTool={setTool} />
+          <TransitPanel {...ctx} toggleRecovery={toggleRecovery} />
+          <RecoveryPanel {...ctx} tool={tool} setTool={setTool} shuttleFrom={shuttleFrom} />
+        </aside>
+
+        <main className="order-1 flex min-h-[64vh] flex-col overflow-hidden rounded-3xl bg-cream/60 shadow-[0_20px_60px_-30px_color-mix(in_oklab,var(--ink)_40%,transparent)] lg:order-2 lg:min-h-0">
+          <ToolBar tool={tool} setTool={(t) => { setTool(t); setShuttleFrom(null); }} hasPlan={hasPlan} mapWorld={mapWorld} setMapWorld={setMapWorld} />
+          <div className="relative flex-1">
+            {city ? (
+              <MobilityMap city={city} view={view} tool={tool} onRoad={onRoad} onBridge={onBridge} onStop={onStop}
+                onDistrict={(i) => setDistrict(i)} onPoint={onPoint} onReady={(m) => (mapRef.current = m)} />
+            ) : (
+              <div className="grid h-full place-items-center p-6 text-center"><p className="text-muted">{cityError ? `Could not load city data: ${cityError}` : 'Loading city data…'}</p></div>
+            )}
+            <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
+              <div className="rounded-2xl bg-cream/85 px-4 py-2 backdrop-blur">
+                <p className="text-[13px] text-muted">Simulated scenario · hour {hour} · {mapWorld === 'recovered' && hasPlan ? 'with recovery plan' : 'disruption only'}</p>
+                <p className="tabular text-[15px]">River {stage.toFixed(2)} m above drainage{st.s.quake ? ` · M${st.s.quake.mag.toFixed(1)} earthquake` : ''}</p>
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                {progress < 1 && <p className="rounded-full bg-cream/85 px-4 py-2 text-[14px] text-muted backdrop-blur">Simulating {Math.round(progress * 100)}%</p>}
+                {error && <p className="rounded-full bg-signal px-4 py-2 text-[14px] text-ink">Engine error: {error}</p>}
+              </div>
+            </div>
+            <Legend />
+          </div>
+          <div className="bg-cream/85 px-4 py-3 backdrop-blur-xl">
+            <div className="flex items-center gap-3">
+              <button className="inline-flex min-h-9 w-24 items-center justify-center rounded-full bg-amber px-3 text-sm font-medium text-ink hover:bg-ember"
+                onClick={() => { if (!playing && hour >= HOURS) setHour(0); setPlaying(!playing); }}>{playing ? 'Pause' : hour >= HOURS ? 'Replay' : 'Play'}</button>
+              <input type="range" min={0} max={HOURS} value={hour} onChange={(e) => { setPlaying(false); setHour(Number(e.target.value)); }}
+                className="flex-1" aria-label="Hour of the scenario" aria-valuetext={`hour ${hour}`} />
+              <span className="tabular w-20 text-right text-sm">T+{hour}h</span>
+            </div>
+            <p className="mt-1 text-xs text-muted">72 hours, hourly. Water rises to its peak over {a['hazard.riseHours']} h; recovery actions start when their crews arrive.</p>
+          </div>
+        </main>
+
+        <aside className="order-3 flex flex-col gap-4 lg:overflow-y-auto lg:pl-1">
+          <MetricsPanel {...ctx} />
+          {district >= 0 && <DistrictPanel {...ctx} district={district} close={() => setDistrict(-1)} />}
+          <RoutePanel {...ctx} origin={origin} pick={() => setTool('route')} destKind={destKind} setDestKind={setDestKind}
+            answer={route && route.key === routeKey ? route.r : null} showTrip={showTrip} setShowTrip={setShowTrip} clear={() => { setOrigin(null); setRoute(null); }} />
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Legend() {
+  const sw = (c: string) => <span className="inline-block h-1.5 w-5 rounded-full" style={{ background: c }} />;
+  return (
+    <div className="pointer-events-none absolute bottom-10 left-3 hidden rounded-2xl bg-cream/85 px-3 py-2 text-[12px] backdrop-blur sm:block">
+      <p className="mb-1 font-medium">Drive time to the nearest hospital</p>
+      <div className="flex items-center gap-1.5">{sw('var(--lagoon)')} 0 {sw('var(--amber)')} 20 {sw('var(--coral)')} 35 {sw('var(--dusk)')} 60+ min</div>
+      <div className="mt-1 flex items-center gap-1.5">{sw('var(--signal)')} closed, debris, bridge out {sw('color-mix(in oklab, var(--lagoon) 55%, var(--plum))')} flooded</div>
+    </div>
+  );
+}

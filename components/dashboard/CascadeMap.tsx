@@ -316,7 +316,7 @@ function roadData(c: CityData, a: Assumptions): GeoJSON.FeatureCollection {
 const WATER = rgbArray(mix(P.lagoon, P.cream, 0.15));
 const DEEP = rgbArray(mix(P.lagoon, P.plum, 0.3));
 
-function drawFlood(cv: HTMLCanvasElement, c: CityData, stage: number) {
+export function drawFlood(cv: HTMLCanvasElement, c: CityData, stage: number) {
   const ctx = cv.getContext('2d')!;
   const { nx, ny, h } = c.grid;
   const img = ctx.createImageData(nx, ny);

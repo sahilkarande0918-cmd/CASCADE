@@ -1,0 +1,136 @@
+import { describe, expect, test } from 'vitest';
+import { DEFAULT_ASSUMPTIONS as A } from '../assumptions';
+import type { CityData } from '../engine/types';
+import { analyse, depthFactor, network, NO_FAILURE, pga, stateAt, timeline, type MobScenario } from './engine';
+
+// A toy town: junctions 0-1-2-3 on a line along a dry ridge (hand 10 m), 1 km apart,
+// plus a bypass 0-4-3 through a low road (hand 0.5 m). Hospital at 3, school and market at 3,
+// a neighbourhood at 0. A bus runs 0 -> 3 along the main line; a metro runs 0 -> 3 too.
+const step = 1 / 111.32; // 1 km of latitude
+function town(): CityData {
+  const v: [number, number, number][] = [[0, 0, 10], [0, step, 10], [0, 2 * step, 10], [0, 3 * step, 10], [2 * step, 1.5 * step, 0.5]];
+  const seg = (a: number, b: number, interior: number | null, bridge: string | null = null) =>
+    [a, b, interior, bridge, [v[a][0], v[a][1], v[b][0], v[b][1]], 2, 1] as CityData['road']['e'][number];
+  return {
+    key: `town${Math.random()}`, name: 'Town', country: '', bbox: [-0.1, -0.1, 0.1, 0.1], center: [0, 0], zoom: 12, generatedAt: '',
+    nodes: [
+      { id: 'hn1', kind: 'hospital', name: 'H', lng: 0, lat: 3 * step, elev: 0, hand: 10, road: 3, osm: '' },
+      { id: 'dn1', kind: 'district', name: 'N', lng: 0, lat: 0, elev: 0, hand: 10, road: 0, pop: 1000, osm: '' },
+      { id: 'bw1', kind: 'bridge', name: 'B', lng: 0, lat: 1.5 * step, elev: 0, hand: 0, road: 1, osm: '' },
+    ],
+    places: [
+      { id: 'scn1', kind: 'school', name: 'S', lng: 0, lat: 3 * step, road: 3 },
+      { id: 'man1', kind: 'market', name: 'M', lng: 0, lat: 3 * step, road: 3 },
+    ],
+    observed: [],
+    road: { v, e: [seg(0, 1, null), seg(1, 2, null, 'bw1'), seg(2, 3, null), seg(0, 4, 0.5), seg(4, 3, 0.5)] },
+    grid: { bbox: [-0.1, -0.1, 0.1, 0.1], nx: 1, ny: 1, h: [100] },
+    transit: {
+      source: 'test',
+      stops: [
+        { id: 's0', name: 'A', lng: 0, lat: 0, road: 0, hand: 10, step: 1 },
+        { id: 's3', name: 'D', lng: 0, lat: 3 * step, road: 3, hand: 10, step: 1 },
+      ],
+      routes: [
+        { id: 'bus', ref: '1', name: 'Bus', mode: 'bus', headway: 10, stops: [0, 1], shape: [] },
+        { id: 'met', ref: 'M', name: 'Metro', mode: 'metro', headway: 4, stops: [0, 1], shape: [] },
+      ],
+    },
+  };
+}
+const S = (x: Partial<MobScenario>): MobScenario => ({ ...NO_FAILURE, ...x });
+const at = (c: CityData, s: MobScenario, h = 72, rec = true) => analyse(c, network(c, A), stateAt(c, s, A, h, rec), A).m;
+
+describe('mobility engine', () => {
+  test('baseline: drive time follows the fastest route, everything connected', () => {
+    const m = at(town(), NO_FAILURE);
+    // 3 km of primary road at 35 km/h, the access gap is zero.
+    expect(m.avgMin.hospital).toBeCloseTo((3 / A['speed.primary']) * 60, 5);
+    expect(m.connectedPct).toBe(100);
+    expect(m.isolated).toBe(0);
+  });
+
+  test('closing the main line diverts to the bypass; closing both isolates', () => {
+    const c = town();
+    const one = at(c, S({ closures: [0] }));
+    expect(one.avgMin.hospital).toBeGreaterThan(at(c, NO_FAILURE).avgMin.hospital);
+    expect(one.isolated).toBe(0);
+    const both = at(c, S({ closures: [0, 3] }));
+    expect(both.isolated).toBe(1);
+    expect(both.isolatedPop).toBe(1000);
+  });
+
+  test('a flood shuts the low bypass only; a failed bridge then isolates', () => {
+    const c = town();
+    const flood = stateAt(c, S({ stage: 1 }), A, 72, false);
+    expect(Number.isFinite(flood.drive[3])).toBe(false);
+    expect(Number.isFinite(flood.drive[0])).toBe(true);
+    expect(at(c, S({ stage: 1, bridges: ['bw1'] })).isolated).toBe(1);
+  });
+
+  test('recovery: a temporary bridge restores access, but only after it is deployed', () => {
+    const c = town();
+    const s = S({ stage: 1, bridges: ['bw1'], recovery: [{ kind: 'bridge', node: 'bw1' }] });
+    expect(at(c, s, A['rec.bridgeHours'] - 1).isolated).toBe(1);
+    expect(at(c, s, A['rec.bridgeHours']).isolated).toBe(0);
+    const t = timeline(c, s, A);
+    expect(t.frames[t.recovered[72]].m.isolated).toBe(0);
+    expect(t.frames[t.disrupted[72]].m.isolated).toBe(1);
+  });
+
+  test('public transport: a metro beats the bus, and still runs when roads close', () => {
+    const c = town();
+    const base = at(c, NO_FAILURE);
+    expect(base.ptAvgMin).toBeLessThan(60);
+    const roadsShut = at(c, S({ closures: [0, 1, 2, 3, 4] }));
+    expect(roadsShut.isolated).toBe(1);
+    expect(Number.isFinite(roadsShut.ptAvgMin)).toBe(true);
+    // Closed roads are still walkable, so losing the metro means walking: slower, not impossible.
+    const metroOff = at(c, S({ closures: [0, 1, 2, 3, 4], transitOff: ['met'] }));
+    expect(metroOff.ptAvgMin).toBeCloseTo((3 / A['speed.walk']) * 60, 5);
+    expect(metroOff.ptAvgMin).toBeGreaterThan(roadsShut.ptAvgMin);
+  });
+
+  test('recovery never makes things worse (no-regression)', () => {
+    const c = town();
+    for (const recovery of [[{ kind: 'reopen', edge: 0 }], [{ kind: 'pump', edge: 3 }], [{ kind: 'bus', route: 'met' }]] as MobScenario['recovery'][]) {
+      const s = S({ stage: 1.2, closures: [0], transitOff: ['met'], recovery });
+      const t = timeline(c, s, A);
+      for (let h = 0; h <= 72; h++) {
+        const d = t.frames[t.disrupted[h]].m, r = t.frames[t.recovered[h]].m;
+        expect(r.connectedPct).toBeGreaterThanOrEqual(d.connectedPct);
+        expect(r.isolated).toBeLessThanOrEqual(d.isolated);
+      }
+    }
+  });
+
+  test('hazard functions: published shapes', () => {
+    expect(depthFactor(0, 0.3)).toBe(1);
+    expect(depthFactor(0.3, 0.3)).toBe(0);
+    expect(depthFactor(0.1, 0.3)).toBeLessThan(depthFactor(0.05, 0.3));
+    expect(pga(6.5, 0)).toBeGreaterThan(pga(6.5, 20));
+    expect(pga(7, 10)).toBeGreaterThan(pga(6, 10));
+  });
+
+  test('earthquake damage is deterministic and grows with magnitude', () => {
+    const c = town();
+    const q = (mag: number) => stateAt(c, S({ quake: { lng: 0, lat: 0, mag } }), A, 0, false);
+    expect([...q(7.5).reason]).toEqual([...q(7.5).reason]);
+    const blocked = (m: number) => q(m).reason.reduce((s, x) => s + (x ? 1 : 0), 0);
+    expect(blocked(8)).toBeGreaterThanOrEqual(blocked(5));
+    expect(blocked(4)).toBe(0);
+  });
+});
+
+describe('route finder', async () => {
+  const { routeFrom } = await import('./route');
+  test('drive and transit trips with legs a person can follow', () => {
+    const c = town();
+    const r = routeFrom(c, NO_FAILURE, A, 0, false, 0, 'hospital');
+    expect(r.drive!.legs[0].coords.length).toBeGreaterThan(0);
+    expect(r.pt!.legs.some((l) => l.mode === 'metro')).toBe(true);
+    const cut = routeFrom(c, S({ closures: [0, 1, 2, 3, 4] }), A, 72, false, 0, 'hospital');
+    expect(cut.drive).toBeNull();
+    expect(cut.pt).not.toBeNull();
+  });
+});

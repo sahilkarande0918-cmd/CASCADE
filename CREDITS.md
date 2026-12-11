@@ -44,3 +44,9 @@ Cascade shows no real-world statistics. Every number on the site is a simulated 
 | Music | "Cinematic Ambient" by Matio888, https://freesound.org/people/Matio888/sounds/795808 | CC BY 4.0 |
 | App scenes | Screen recordings of the live Cascade site | This project |
 | Speakers | Sahil and Pranav, recorded by the team | This project |
+
+## Mobility model references
+
+- Pregnolato, M., Ford, A., Wilkinson, S. M. and Dawson, R. J. (2017). The impact of flooding on road transport: a depth-disruption function. *Transportation Research Part D*, 55, 67–81. Used for how shallow water slows vehicles.
+- Joyner, W. B. and Boore, D. M. (1981). Peak horizontal acceleration and velocity from strong-motion records including records from the 1979 Imperial Valley, California, earthquake. *Bulletin of the Seismological Society of America*, 71(6), 2011–2038. Used for how shaking falls with distance.
+- Transit lines: OpenStreetMap route relations (ODbL), or a GTFS feed supplied with an imported dataset.

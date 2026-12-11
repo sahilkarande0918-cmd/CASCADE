@@ -7,11 +7,11 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done.
 
 ## Priority 1: required by the brief (judged)
 
-- [~] **P1. Public transit and multimodal routing.** Load GTFS bus and metro routes. Show which routes break, and suggest alternatives that combine walking, bus and road.
+- [x] **P1. Public transit and multimodal routing.** Load GTFS bus and metro routes. Show which routes break, and suggest alternatives that combine walking, bus and road.
 - [x] **P2. Essential destinations: hospitals, schools and markets.** Use the organisers' list, plus what OSM already provides.
 - [x] **P3. Import the organisers' dataset.** Their common OSM + GTFS snapshot, destination list and failure scenarios, alongside our pre-built cities. (`scripts/import-dataset.ts`)
-- [ ] **P4. Failures beyond floods.** Earthquake damage, damaged or closed roads, transit routes down. Several failures at once.
-- [ ] **P5. Before, after and recovery metrics panel.** Show each metric for the baseline, after the failure, and after the recovery plan:
+- [x] **P4. Failures beyond floods.** Earthquake damage, damaged or closed roads, transit routes down. Several failures at once.
+- [x] **P5. Before, after and recovery metrics panel.** Show each metric for the baseline, after the failure, and after the recovery plan:
   - % of locations still connected to essential places
   - number of isolated neighbourhoods
   - average travel time
@@ -30,7 +30,7 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done.
 
 - [ ] **B1. Women's safety and accessibility layers.** Prefer lit streets (OSM `lit=*`) and step-free routes in recovery plans.
 - [ ] **B2. Crowding.** Show which remaining roads and transit routes get overloaded when others close.
-- [ ] **B3. Severity what-if control for every failure type.** Water level, earthquake intensity, road damage extent.
+- [x] **B3. Severity what-if control for every failure type.** Water level, earthquake intensity, road damage extent.
 
 ## Priority 4: realism and field use
 

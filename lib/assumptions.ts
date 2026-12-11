@@ -62,6 +62,46 @@ const DEFS = {
   'int.generatorHours': { value: 72, label: 'Added generator runtime', unit: 'h', group: 'Interventions', note: '' },
   'int.hardenMetres': { value: 1, label: 'Raise or harden by', unit: 'm', group: 'Interventions', note: 'Flood walls, raised plinth or relocated switchgear.' },
   'int.mobileDeployHours': { value: 12, label: 'Mobile substation arrives after', unit: 'h', group: 'Interventions', note: '' },
+
+  // Mobility: travel speeds. Free-flow urban averages, not posted limits.
+  'speed.motorway': { value: 60, label: 'Motorway', unit: 'km/h', group: 'Mobility: speeds', note: '' },
+  'speed.trunk': { value: 45, label: 'Trunk road', unit: 'km/h', group: 'Mobility: speeds', note: '' },
+  'speed.primary': { value: 35, label: 'Primary road', unit: 'km/h', group: 'Mobility: speeds', note: 'Typical of Indian arterials outside the peak.' },
+  'speed.secondary': { value: 28, label: 'Secondary road', unit: 'km/h', group: 'Mobility: speeds', note: '' },
+  'speed.tertiary': { value: 22, label: 'Tertiary road', unit: 'km/h', group: 'Mobility: speeds', note: '' },
+  'speed.unclassified': { value: 18, label: 'Minor road', unit: 'km/h', group: 'Mobility: speeds', note: '' },
+  'speed.walk': { value: 4.5, label: 'Walking', unit: 'km/h', group: 'Mobility: speeds', note: '' },
+  'bus.factor': { value: 1.5, label: 'Bus time vs car time', unit: 'x', group: 'Mobility: speeds', note: 'Buses follow the roads, slower than a car because of stops.' },
+  'speed.metro': { value: 32, label: 'Metro', unit: 'km/h', group: 'Mobility: speeds', note: 'Including station dwell.' },
+  'speed.rail': { value: 35, label: 'Suburban rail', unit: 'km/h', group: 'Mobility: speeds', note: '' },
+  'speed.tram': { value: 15, label: 'Tram', unit: 'km/h', group: 'Mobility: speeds', note: '' },
+  'headway.bus': { value: 15, label: 'Bus frequency when the data has none', unit: 'min', group: 'Mobility: speeds', note: 'Average wait is half of this.' },
+  'headway.metro': { value: 8, label: 'Metro frequency when the data has none', unit: 'min', group: 'Mobility: speeds', note: '' },
+  'headway.rail': { value: 20, label: 'Rail frequency when the data has none', unit: 'min', group: 'Mobility: speeds', note: '' },
+  'headway.tram': { value: 10, label: 'Tram frequency when the data has none', unit: 'min', group: 'Mobility: speeds', note: '' },
+
+  // Mobility: what a failure does.
+  'mob.wadeDepth': { value: 0.3, label: 'Deepest water people walk through', unit: 'm', group: 'Mobility: failures', note: 'Above this a street is closed to pedestrians too.' },
+  'mob.stationDepth': { value: 0.3, label: 'Water depth that closes a station', unit: 'm', group: 'Mobility: failures', note: 'Entrances and stairs flood first.' },
+  'mob.placeDepth': { value: 0.5, label: 'Water depth that closes a school, market or fire station', unit: 'm', group: 'Mobility: failures', note: '' },
+  'quake.bridgePga': { value: 0.35, label: 'Shaking that closes a bridge', unit: 'g', group: 'Mobility: failures', note: 'Peak ground acceleration above which a bridge is shut for inspection or damaged.' },
+  'quake.roadPga': { value: 0.2, label: 'Shaking where road debris starts', unit: 'g', group: 'Mobility: failures', note: 'Below this no road is blocked by debris.' },
+  'quake.roadPgaFull': { value: 0.8, label: 'Shaking where debris is at its worst', unit: 'g', group: 'Mobility: failures', note: 'Between the two, the chance a segment is blocked rises linearly.' },
+  'quake.roadBlockMax': { value: 0.25, label: 'Share of road segments blocked at worst', unit: '', group: 'Mobility: failures', note: 'Collapsed buildings, fallen poles and cracks block some streets, not all of them.' },
+  'quake.transitPga': { value: 0.15, label: 'Shaking that stops metro and rail', unit: 'g', group: 'Mobility: failures', note: 'Lines halt for track inspection.' },
+
+  // Mobility: measuring access.
+  'mob.goldenMinutes': { value: 30, label: 'Emergency response target', unit: 'min', group: 'Mobility: access', note: 'Drive time from the nearest hospital or fire station.' },
+  'mob.transitMinutes': { value: 60, label: 'Reachable by public transport within', unit: 'min', group: 'Mobility: access', note: 'Walk plus transit, door to door.' },
+  'mob.accessKmh': { value: 4.5, label: 'Last stretch from the road to the door', unit: 'km/h', group: 'Mobility: access', note: 'Walking speed for the straight-line gap between a place and its nearest junction.' },
+
+  // Mobility: recovery actions and when they take effect.
+  'rec.reopenHours': { value: 6, label: 'Clearing a blocked road takes', unit: 'h', group: 'Mobility: recovery', note: 'Debris removal or a cleared barricade.' },
+  'rec.bridgeHours': { value: 24, label: 'Temporary bridge in place after', unit: 'h', group: 'Mobility: recovery', note: 'Bailey or modular bridge.' },
+  'rec.pumpHours': { value: 2, label: 'Dewatering pump running after', unit: 'h', group: 'Mobility: recovery', note: '' },
+  'rec.pumpMetres': { value: 0.4, label: 'Pump lowers water on its road by', unit: 'm', group: 'Mobility: recovery', note: 'On the road it is placed on and the roads touching it.' },
+  'rec.shuttleHours': { value: 1, label: 'Shuttle or replacement bus running after', unit: 'h', group: 'Mobility: recovery', note: '' },
+  'rec.shuttleHeadway': { value: 10, label: 'Shuttle frequency', unit: 'min', group: 'Mobility: recovery', note: '' },
 } satisfies Record<string, Meta>;
 
 export type AssumptionKey = keyof typeof DEFS;

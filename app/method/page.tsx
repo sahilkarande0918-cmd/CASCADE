@@ -49,6 +49,7 @@ export default function Method() {
             clinics, telecom masts, fuel stations, shelters, bridges, neighbourhoods, major roads, rivers, canals, coastline and power lines.
           </p>
           <p><strong className="font-medium">Elevation:</strong> AWS open Terrain Tiles (Terrarium encoding, zoom 13). These are surface models; buildings and trees can lift the ground they report.</p>
+          <p><strong className="font-medium">Mobility layer:</strong> schools, markets and fire stations, road class and street lighting from OpenStreetMap; bus, metro, rail and tram lines from OpenStreetMap route relations. OSM transit coverage is partial (Pune has 11 of its many bus routes mapped), so the importer also reads a GTFS feed, and any organiser-supplied road network, destinations and failure scenarios (<code>scripts/import-dataset.ts</code>).</p>
           <p><strong className="font-medium">Live hazard seed:</strong> Open-Meteo’s forecast API (72-hour rainfall) and Flood API (GloFAS river discharge). Optional; the simulator works without it.</p>
           <p><strong className="font-medium">Explanations:</strong> optional Gemini free tier, which only narrates a failure chain the engine already computed. Without a key, a fixed template says the same thing.</p>
         </Section>
@@ -61,6 +62,14 @@ export default function Method() {
           <p><strong className="font-medium">Uncertainty.</strong> Monte Carlo over the peak stage and over which supplier an inferred edge really points at, giving the probability each node fails within 72 hours.</p>
           <p><strong className="font-medium">Optimizer.</strong> For a budget of up to three interventions, exhaustive search over the 15 best single moves. Above three, greedy search with lazy evaluation.</p>
           <p><strong className="font-medium">Tests.</strong> Unit tests cover a simple chain, AND versus OR logic, buffer expiry at the exact step, flood thresholds, bottleneck road access, that adding a backup never makes an outcome worse, determinism with a fixed seed and a golden replay.</p>
+        </Section>
+
+        <Section id="mobility" title="The mobility model">
+          <p><strong className="font-medium">Network.</strong> Road segments between junctions, with a free-flow speed per road class. Public transport adds one node per line and stop, so changing lines costs a wait of half the headway. Buses follow the open roads (car time × the bus factor), so they detour when a road closes; metro and rail run on their own track and stop only when a station floods, an earthquake halts the line, or you take the line out.</p>
+          <p><strong className="font-medium">Failures.</strong> Any mix of: a river flood (bathtub on height above drainage, rising to its peak then holding); an earthquake, where peak ground acceleration falls with distance by Joyner and Boore (1981), bridges close above a threshold and debris blocks a share of road segments that grows with shaking; roads closed by hand; bridges failed by hand; transit lines out of service. Shallow water slows cars by the depth-disruption curve of Pregnolato et al. (2017) and closes the road at the passable depth. Pedestrians walk round debris and barriers but not through deep water or across a missing bridge.</p>
+          <p><strong className="font-medium">Recovery.</strong> Clearing a road, a dewatering pump (lowers the water on a road and the roads touching it), a temporary bridge, a shuttle bus between two stops, or a replacement bus on a line that is down. Each starts when its crew would arrive, so the plan plays out over the 72 hours.</p>
+          <p><strong className="font-medium">Metrics.</strong> For every hour, three worlds: before (nothing failed), the failure, and the failure with the plan. Shortest-path searches from every open hospital, school, market and fire station give each junction and neighbourhood its travel time. Locations connected = share of road junctions with a road route to an open hospital, school and market. Isolated neighbourhood = no road route to any open hospital. Average travel times weight neighbourhoods by population and leave out the isolated ones, which are counted separately. Network in one piece = share of junctions in the largest part that still connects.</p>
+          <p><strong className="font-medium">Tests.</strong> Diversion round a closed road, isolation when every route is cut, flooding of low roads only, a temporary bridge that helps only once it is in place, transit that keeps running when roads close, that a recovery action never makes a metric worse, deterministic earthquake damage, and the published shapes of the two hazard curves.</p>
         </Section>
 
         <Section title="Impact">
@@ -108,6 +117,7 @@ export default function Method() {
             <li>Backup durations, thresholds and weights are generic defaults, not facility surveys.</li>
             <li>OSM coverage varies: Pune has 8 mapped substations and 2 telecom masts in the area, so single substations look more critical than they may be.</li>
             <li>Restoration is modelled only for the mobile-substation intervention; repair crews and failover switching are not modelled.</li>
+            <li>Mobility: only major roads (down to unclassified) are in the graph, so lanes and residential streets that could offer a way out are missing; travel times assume free flow, one-way rules are ignored, and earthquake damage is a screening estimate, not a structural assessment.</li>
           </ul>
         </Section>
 

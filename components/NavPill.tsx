@@ -16,6 +16,7 @@ const LINKS = [
   { href: '/#explainer', label: 'Watch' },
   { href: '/#how', label: 'How it works' },
   { href: '/#cascade', label: 'The cascade' },
+  { href: '/mobility', label: 'Mobility' },
   { href: '/method', label: 'Method' },
 ];
 
