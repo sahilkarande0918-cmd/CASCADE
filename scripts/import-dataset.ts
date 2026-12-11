@@ -156,7 +156,7 @@ export function readGtfs(dir: string, bbox: [number, number, number, number], ma
   const seen = new Set<string>();
   const kept = [...out.filter((r) => r.mode !== 'bus').sort((x, y) => y.trips - x.trips), ...bus]
     .filter((r) => { const k = `${r.mode}|${[...r.stops].sort((x, y) => x - y).join(',')}`; return !seen.has(k) && (seen.add(k), true); })
-    .map(({ trips: _t, ...r }) => r);
+    .map((r) => ({ id: r.id, ref: r.ref, name: r.name, mode: r.mode, headway: r.headway, stops: r.stops, shape: r.shape }));
   // Drop stops no kept route uses, and renumber.
   const used = new Set(kept.flatMap((r) => r.stops));
   const remap = new Map<number, number>();

@@ -292,7 +292,7 @@ export async function assemble(
     if (near) { bridgeOf.set(w.id, near.id); continue; }
     const id = `bw${w.id}`;
     nodes.push({
-      id, kind: 'bridge', name: t.name ? `${t.name} bridge` : `Bridge on ${t.ref || t.highway} #${w.id % 10000}`,
+      id, kind: 'bridge', name: t.name ? (/bridge|pul|puente|pont/i.test(t.name) ? t.name : `${t.name} bridge`) : `Bridge on ${t.ref || t.highway} #${w.id % 10000}`,
       lng: r5(mid.lng), lat: r5(mid.lat), elev: r1(elev(mid.lng, mid.lat)), hand: r1(hand(mid)), road: -1, osm: `way/${w.id}`,
     });
     bridgeOf.set(w.id, id);

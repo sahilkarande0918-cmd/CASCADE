@@ -599,7 +599,6 @@ export function analyse(city: CityData, net: Net, st: State, a: Assumptions): { 
   net.dests.forEach((d, i) => { if (d.kind === 'hospital' && st.destOpen[i]) hospSrc.push([d.road, (d.gap / a['mob.accessKmh']) * 60]); });
   const pt = dijkstra(tg, hospSrc).dist;
 
-  const walkGap = (gapKm: number) => (gapKm / a['mob.accessKmh']) * 60;
   const has = (k: DestKind) => net.dests.some((d) => d.kind === k);
   const need: DestKind[] = (['hospital', 'school', 'market'] as DestKind[]).filter(has);
   let conn = 0;
