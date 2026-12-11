@@ -274,8 +274,8 @@ function paint(m: maplibregl.Map, cur: { city: CityData; view: MobView }, cv: HT
   const dests: GeoJSON.Feature[] = [];
   const LETTER: Record<string, string> = { hospital: 'H', school: 'S', market: 'M', fire_station: 'F' };
   let di = 0;
-  for (const n of c.nodes) if (n.kind === 'hospital' && n.road >= 0) dests.push(point(n, { k: 'hospital', l: 'H', open: net ? net.destOpen[di++] : 1 }));
-  for (const p of c.places ?? []) if (p.road >= 0) dests.push(point(p, { k: p.kind, l: LETTER[p.kind], open: net ? net.destOpen[di++] : 1 }));
+  for (const n of c.nodes) if (n.kind === 'hospital' && n.road >= 0) dests.push(point(n, { k: 'hospital', l: 'H', open: net ? net.acc.destReach[di++] : 1 }));
+  for (const p of c.places ?? []) if (p.road >= 0) dests.push(point(p, { k: p.kind, l: LETTER[p.kind], open: net ? net.acc.destReach[di++] : 1 }));
   (m.getSource('dests') as GeoJSONSource).setData({ type: 'FeatureCollection', features: dests });
 
   const districts: GeoJSON.Feature[] = [];

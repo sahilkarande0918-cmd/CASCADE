@@ -57,6 +57,10 @@ describe('mobility engine', () => {
     expect(one.isolated).toBe(0);
     const both = at(c, S({ closures: [0, 3] }));
     expect(both.isolated).toBe(1);
+    // The hospital, school and market at junction 3 are open but nobody can reach them.
+    expect(both.inaccessible.hospital[0]).toBe(1);
+    expect(both.inaccessible.school[0]).toBe(1);
+    expect(one.inaccessible.hospital[0]).toBe(0);
     expect(both.isolatedPop).toBe(1000);
   });
 

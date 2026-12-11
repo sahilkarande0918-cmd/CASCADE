@@ -334,6 +334,7 @@ export function metricDefs(city: CityData | null): MetricDef[] {
   const defs: MetricDef[] = [
     { label: 'Locations connected to hospital, school and market', get: (m) => m.connectedPct, fmt: pct, better: 'up', note: 'Share of road junctions with a road route to all three.' },
     { label: 'Isolated neighbourhoods', get: (m) => m.isolated, fmt: (x) => `${x}`, better: 'down', note: 'No road route to any open hospital.' },
+    { label: 'Essential places closed or cut off', get: (m) => m.inaccessible.hospital[0] + m.inaccessible.school[0] + m.inaccessible.market[0], fmt: (x) => `${x}`, better: 'down', note: 'Hospitals, schools and markets that are flooded, or that no neighbourhood can reach by road. Red dots on the map.' },
     { label: 'People in isolated neighbourhoods', get: (m) => m.isolatedPop, fmt: pop, better: 'down' },
     { label: 'Average drive to a hospital', get: (m) => m.avgMin.hospital, fmt: min1, better: 'down', note: 'Neighbourhoods that can still reach one.' },
     { label: 'Average drive to a school', get: (m) => m.avgMin.school, fmt: min1, better: 'down' },
@@ -371,12 +372,35 @@ export function MetricsPanel({ city, fresh, frameD, frameR, hasPlan, hour, a }: 
           ))}
         </tbody>
       </table>
+      <Inaccessible city={city} frame={frameR && hasPlan ? frameR : frameD} />
       <Sparks fresh={fresh} hasPlan={hasPlan} hour={hour} />
       <p className="mt-2 text-[12px] text-muted">
         Before: nothing failed. Failure: the scenario at hour {hour}. {hasPlan ? 'Plan: the same with your recovery actions in place. ' : ''}
         Response target {a['mob.goldenMinutes']} min; public transport target {a['mob.transitMinutes']} min.
       </p>
     </Card>
+  );
+}
+
+function Inaccessible({ city, frame }: { city: CityData | null; frame: Frame }) {
+  const list = useMemo(() => {
+    if (!city) return [];
+    const names = [
+      ...city.nodes.filter((n) => n.kind === 'hospital' && n.road >= 0).map((n) => ({ kind: 'hospital' as DestKind, name: n.name })),
+      ...(city.places ?? []).filter((p) => p.road >= 0).map((p) => ({ kind: p.kind as DestKind, name: p.name })),
+    ];
+    return names.flatMap((x, i) => (frame.acc.destReach[i] || x.kind === 'fire_station' ? [] : [{ ...x, closed: !frame.destOpen[i] }]));
+  }, [city, frame]);
+  if (!list.length) return null;
+  const order: DestKind[] = ['hospital', 'school', 'market'];
+  const sorted = [...list].sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind));
+  return (
+    <details className="mt-3 text-[13px]">
+      <summary className="cursor-pointer">Which places are out ({list.length})</summary>
+      <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto">
+        {sorted.map((x, i) => <li key={i}><span className="text-muted">{DEST_LABEL[x.kind]}:</span> {x.name} <span className="text-signal-ink">{x.closed ? 'flooded' : 'cut off by road'}</span></li>)}
+      </ul>
+    </details>
   );
 }
 

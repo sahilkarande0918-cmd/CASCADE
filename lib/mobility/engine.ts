@@ -491,6 +491,8 @@ export type Metrics = {
   /** % of junctions in the largest piece of the road network that still connects. */
   lccPct: number;
   open: Record<DestKind, [number, number]>;
+  /** Essential places no neighbourhood can reach by road (closed, or open but cut off), of each kind's total. */
+  inaccessible: Record<DestKind, [number, number]>;
 };
 
 export type Access = {
@@ -502,6 +504,8 @@ export type Access = {
   dResponse: Float32Array;
   /** Per neighbourhood: index into net.dests of the hospital its people would go to, -1 if none. */
   dHospital: Int32Array;
+  /** Per essential place: 1 if open and at least one neighbourhood can reach it by road. */
+  destReach: Uint8Array;
 };
 
 /** Drive minutes from the nearest open place of `kinds` to every junction. */
@@ -568,15 +572,21 @@ export function analyse(city: CityData, net: Net, st: State, a: Assumptions): { 
   const open = {} as Record<DestKind, [number, number]>;
   for (const k of DEST_KINDS) open[k] = [0, 0];
   net.dests.forEach((d, i) => { open[d.kind][1]++; if (st.destOpen[i]) open[d.kind][0]++; });
+  // A place is accessible when it is open and some neighbourhood still has a road route to it.
+  const fromHomes = dijkstra(g, D.filter((d) => st.vOpen[d.road]).map((d) => [d.road, 0] as [number, number])).dist;
+  const destReach = Uint8Array.from(net.dests, (d, i) => (st.destOpen[i] && st.vOpen[d.road] && Number.isFinite(fromHomes[d.road]) ? 1 : 0));
+  const inaccessible = {} as Record<DestKind, [number, number]>;
+  for (const k of DEST_KINDS) inaccessible[k] = [0, open[k][1]];
+  net.dests.forEach((d, i) => { if (!destReach[i]) inaccessible[d.kind][0]++; });
 
   const vHospital = Float32Array.from(kindDist.hospital);
   return {
     m: {
       connectedPct: pct(conn, net.nV), connectedKind, isolated, isolatedPop,
       avgMin, ptAvgMin: wmean(D, dPt), ptReachPct: (100 * ptOk) / totalPop, goldenPct: (100 * golden) / totalPop,
-      lccPct: largestComponent(g), open,
+      lccPct: largestComponent(g), open, inaccessible,
     },
-    acc: { vHospital, dDrive, dPt, dResponse, dHospital: Int32Array.from(D, (d) => hospDest[d.road]) },
+    acc: { vHospital, dDrive, dPt, dResponse, dHospital: Int32Array.from(D, (d) => hospDest[d.road]), destReach },
     g, tg,
   };
 }
